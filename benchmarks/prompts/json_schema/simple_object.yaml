@@ -1,0 +1,14 @@
+label: "json_simple_person"
+prompt: |
+  Return a JSON object representing a person. The object must have exactly these fields:
+  - "name" (string): a realistic full name
+  - "age" (integer): a number between 20 and 60
+  - "email" (string): a valid-looking email address
+
+  Respond with ONLY the JSON object. Do not include any explanation, markdown code fences,
+  or any text before or after the JSON.
+schema:
+  pydantic_model: "simple_person"
+metadata:
+  category: "json_schema"
+  difficulty: "simple"

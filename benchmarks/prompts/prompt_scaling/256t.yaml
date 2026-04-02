@@ -1,0 +1,17 @@
+label: "prompt_scaling_256t"
+prompt: |
+  Summarize the following text in one sentence:
+
+  The history of computing stretches back centuries, beginning with mechanical calculating
+  devices and progressing through vacuum tubes, transistors, integrated circuits, and
+  microprocessors. Each generation brought dramatic improvements in speed, efficiency, and
+  cost, eventually making computers accessible to individuals rather than only large
+  institutions. The personal computer revolution of the 1970s and 1980s transformed how
+  people work, communicate, and access information.
+system: null
+schema: null
+expected_answer: null
+metadata:
+  category: "prompt_scaling"
+  target_tokens: 256
+  notes: "Base prompt padded to ~256 tokens at runtime"

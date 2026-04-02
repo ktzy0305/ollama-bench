@@ -1,0 +1,35 @@
+[project]
+name = "ollama-version-benchmark-apple-silicon"
+version = "0.1.0"
+description = "Benchmark suite for comparing Ollama versions on Apple Silicon"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.27",
+    "pydantic>=2",
+    "pyyaml>=6",
+    "psutil>=5",
+    "tiktoken>=0.7",
+    "pytest>=9.0.2",
+    "pytest-benchmark>=5.2.3",
+]
+
+[project.scripts]
+ollama-bench = "ollama_benchmark.cli:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-benchmark>=4.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ollama_benchmark"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--benchmark-disable"

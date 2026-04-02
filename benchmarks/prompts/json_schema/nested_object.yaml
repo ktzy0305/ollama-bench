@@ -1,0 +1,25 @@
+label: "json_nested_profile"
+prompt: |
+  Return a JSON object representing a user profile. The object must have exactly this structure:
+
+  {
+    "user": {
+      "name": "<string: full name>",
+      "age": <integer: 20-60>,
+      "email": "<string: email address>"
+    },
+    "address": {
+      "street": "<string: street address>",
+      "city": "<string: city name>",
+      "zip_code": "<string: postal code>"
+    },
+    "tags": ["<string>", "<string>"]
+  }
+
+  Respond with ONLY the JSON object. Do not include any explanation, markdown code fences,
+  or any text before or after the JSON.
+schema:
+  pydantic_model: "nested_profile"
+metadata:
+  category: "json_schema"
+  difficulty: "nested"

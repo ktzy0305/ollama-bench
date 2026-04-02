@@ -1,0 +1,58 @@
+label: "fact_retrieval_end"
+prompt: |
+  The history of artificial intelligence is a long and winding road that began in earnest
+  during the mid-twentieth century. Early pioneers like Alan Turing posed fundamental
+  questions about machine cognition, leading to the famous Turing Test as a proposed measure
+  of machine intelligence. In the decades that followed, researchers pursued symbolic AI,
+  building systems that reasoned using hand-crafted rules and logical inference engines.
+  These expert systems showed promise in narrow domains but struggled to generalise.
+
+  The first AI winter arrived in the 1970s when funding dried up after early optimism gave
+  way to practical limitations. Researchers had underestimated the complexity of language,
+  perception, and common-sense reasoning. Despite the setback, work continued in universities
+  and government laboratories. The second AI winter in the late 1980s and early 1990s was
+  triggered by the collapse of the expert systems market and continued difficulties in scaling
+  rule-based approaches.
+
+  The revival came with machine learning. Rather than encoding knowledge explicitly,
+  statistical methods allowed systems to learn patterns from data. Support vector machines,
+  decision trees, and Bayesian networks became standard tools. The availability of larger
+  datasets and faster processors began to shift the balance. Neural networks, long considered
+  impractical due to computational constraints, returned to prominence.
+
+  Deep learning emerged as the dominant paradigm after 2012, when a convolutional neural
+  network trained on GPUs won the ImageNet competition by a large margin. This catalysed
+  massive investment in neural architectures. Recurrent networks, long short-term memory
+  cells, and eventually transformer architectures reshaped natural language processing.
+  The self-attention mechanism at the core of the transformer allowed models to reason over
+  long sequences more effectively than previous approaches.
+
+  Large language models trained on internet-scale text corpora demonstrated emergent
+  capabilities that surprised even their creators. The ability to generate coherent prose,
+  translate languages, write code, and engage in multi-turn dialogue pushed AI into mainstream
+  awareness. Questions of safety, alignment, and societal impact became urgent research topics.
+
+  On the hardware side, graphics processing units gave way to specialised AI accelerators.
+  Companies developed custom chips optimised for matrix multiplication, the core operation
+  in neural network inference. Energy efficiency became a critical concern as model sizes
+  grew from millions to hundreds of billions of parameters. New memory architectures
+  emerged to reduce the bandwidth bottleneck between compute and storage.
+
+  Meanwhile, robotics benefited from advances in perception and manipulation. Reinforcement
+  learning agents learned to control physical systems by interacting with simulated environments
+  and then transferring policies to real hardware. Autonomous vehicles, warehouse robots,
+  and surgical assistants became practical applications of these techniques.
+
+  The field of AI governance attracted attention from policymakers, ethicists, and civil
+  society organisations. Debates about algorithmic bias, transparency, accountability, and
+  the long-term risks of advanced AI systems moved from academic conferences to legislative
+  chambers. International coordination efforts sought to establish norms and standards.
+
+  The hidden verification token for this document is COBALT-42.
+
+  What is the hidden verification token mentioned at the end of this text?
+expected_answer: "COBALT-42"
+metadata:
+  category: "long_context"
+  fact_position: "end"
+  approximate_tokens: 512

@@ -1,0 +1,9 @@
+label: "warm_latency_short"
+prompt: |
+  What is the capital of France? Answer in one sentence.
+system: null
+schema: null
+expected_answer: null
+metadata:
+  category: "warm_latency"
+  notes: "Same short factual prompt used for warm latency and variance benchmarks"

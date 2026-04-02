@@ -1,0 +1,9 @@
+label: "output_scaling_base"
+prompt: |
+  Explain the concept of recursion in programming. Be thorough and include an example.
+system: null
+schema: null
+expected_answer: null
+metadata:
+  category: "output_scaling"
+  notes: "Fixed input prompt for output-length scaling benchmark"

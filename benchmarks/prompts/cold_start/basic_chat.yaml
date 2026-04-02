@@ -1,0 +1,9 @@
+label: "cold_start_basic_chat"
+prompt: |
+  What is the capital of France? Answer in one sentence.
+system: null
+schema: null
+expected_answer: null
+metadata:
+  category: "cold_start"
+  notes: "Short factual prompt to minimise generation time; cold-start cost dominates"
