@@ -1,6 +1,6 @@
 import statistics
 
-from ollama_benchmark.models import AggregateStats, TimingResult
+from ollama_benchmark.schemas import AggregateStats, TimingResult
 
 
 def compute_aggregate(results: list[TimingResult], field: str) -> AggregateStats:

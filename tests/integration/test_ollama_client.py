@@ -5,13 +5,12 @@ with the configured model available.
 Run with:
     pytest tests/integration/ -v
 """
-from __future__ import annotations
 
 import pytest
 
 from ollama_benchmark.client import OllamaClient
 from ollama_benchmark.config import BenchmarkConfig
-from ollama_benchmark.models import GenerateRequest
+from ollama_benchmark.schemas import GenerateRequest
 
 
 @pytest.fixture

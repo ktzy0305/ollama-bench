@@ -1,12 +1,16 @@
-from __future__ import annotations
-
 from collections.abc import Callable
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal
 
 from ollama_benchmark.client import OllamaClient
 from ollama_benchmark.config import BenchmarkConfig
-from ollama_benchmark.models import BenchmarkRunResult, GenerateRequest, TimingResult
+from ollama_benchmark.schemas import (
+    BenchmarkRunResult,
+    ChatMessage,
+    ChatRequest,
+    GenerateRequest,
+    TimingResult,
+)
 from ollama_benchmark.utils.system_stats import SystemStatsCollector
 
 
@@ -20,7 +24,7 @@ class BenchmarkRunner:
     def set_version(self, version: str | None) -> None:
         self._version = version
 
-    def _build_request(
+    def _build_generate_request(
         self, prompt: str, extra_options: dict[str, Any]
     ) -> GenerateRequest:
         options: dict[str, Any] = {
@@ -28,10 +32,31 @@ class BenchmarkRunner:
             "seed": self.config.seed,
             "top_p": self.config.top_p,
         }
+        if self.config.disable_thinking:
+            options["think"] = False
         options.update(extra_options)
         return GenerateRequest(
             model=self.config.model,
             prompt=prompt,
+            stream=True,
+            options=options,
+        )
+
+    def _build_chat_request(
+        self, prompt: str, extra_options: dict[str, Any]
+    ) -> ChatRequest:
+        """Wrap a user prompt as a single-turn chat request for /api/chat."""
+        options: dict[str, Any] = {
+            "temperature": self.config.temperature,
+            "seed": self.config.seed,
+            "top_p": self.config.top_p,
+        }
+        if self.config.disable_thinking:
+            options["think"] = False
+        options.update(extra_options)
+        return ChatRequest(
+            model=self.config.model,
+            messages=[ChatMessage(role="user", content=prompt)],
             stream=True,
             options=options,
         )
@@ -45,17 +70,25 @@ class BenchmarkRunner:
         extra_options: dict[str, Any] | None = None,
         metadata: dict[str, Any] | None = None,
         pre_run_hook: Callable[[], None] | None = None,
+        mode: Literal["generate", "chat"] = "generate",
     ) -> BenchmarkRunResult:
         if pre_run_hook is not None:
             pre_run_hook()
 
         stats_before = self._stats.snapshot()
-        request = self._build_request(prompt, extra_options or {})
+        extra = extra_options or {}
 
         error: str | None = None
         timing: TimingResult | None = None
         try:
-            timing = self.client.generate_streaming(request)
+            if mode == "chat":
+                timing = self.client.chat_streaming(
+                    self._build_chat_request(prompt, extra)
+                )
+            else:
+                timing = self.client.generate_streaming(
+                    self._build_generate_request(prompt, extra)
+                )
         except Exception as exc:
             error = str(exc)
             timing = TimingResult(
@@ -71,6 +104,9 @@ class BenchmarkRunner:
             update={"rss_mb_after": stats_after.rss_mb_before}
         )
 
+        run_metadata = {"thinking_enabled": not self.config.disable_thinking}
+        run_metadata.update(metadata or {})
+
         return BenchmarkRunResult(
             benchmark_name=benchmark_name,
             category=category,
@@ -80,7 +116,7 @@ class BenchmarkRunner:
             prompt_label=prompt_label,
             timing=timing,
             system_stats=combined_stats,
-            metadata=metadata or {},
+            metadata=run_metadata,
             error=error,
         )
 
@@ -94,14 +130,19 @@ class BenchmarkRunner:
         warmup: int = 1,
         extra_options: dict[str, Any] | None = None,
         pre_run_hook: Callable[[], None] | None = None,
+        mode: Literal["generate", "chat"] = "generate",
     ) -> list[BenchmarkRunResult]:
+        extra = extra_options or {}
+
         # Warmup runs (discarded)
         for _ in range(warmup):
-            self._build_request(prompt, extra_options or {})
             try:
-                self.client.generate_streaming(
-                    self._build_request(prompt, extra_options or {})
-                )
+                if mode == "chat":
+                    self.client.chat_streaming(self._build_chat_request(prompt, extra))
+                else:
+                    self.client.generate_streaming(
+                        self._build_generate_request(prompt, extra)
+                    )
             except Exception:
                 pass
 
@@ -114,6 +155,7 @@ class BenchmarkRunner:
                 prompt_label=prompt_label,
                 extra_options=extra_options,
                 pre_run_hook=pre_run_hook,
+                mode=mode,
             )
             for _ in range(n)
         ]

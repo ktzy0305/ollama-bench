@@ -13,8 +13,11 @@ wheels/
 .pytest_cache/
 .benchmarks/
 
-# Results
+# Results (raw run output — not committed; curated data lives in docs/)
 results/
 
 # Logs
 logs/
+
+# Claude Code
+.claude/

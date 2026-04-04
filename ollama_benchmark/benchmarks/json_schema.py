@@ -4,12 +4,12 @@ from pydantic import BaseModel
 
 from ollama_benchmark.client import OllamaClient
 from ollama_benchmark.config import BenchmarkConfig
-from ollama_benchmark.models import BenchmarkRunResult, NestedProfile, SimplePerson
+from ollama_benchmark.schemas import BenchmarkRunResult, NestedProfile, SimplePerson
 from ollama_benchmark.runner import BenchmarkRunner
 from ollama_benchmark.utils.prompts import load_prompts_dir
 from ollama_benchmark.validators.json_schema import run_json_validation
 
-_PROMPTS_DIR = Path(__file__).parent.parent.parent.parent / "benchmarks" / "prompts"
+_PROMPTS_DIR = Path(__file__).parent.parent.parent / "benchmarks" / "prompts"
 
 _PYDANTIC_MODEL_MAP: dict[str, type[BaseModel]] = {
     "simple_person": SimplePerson,
@@ -48,6 +48,7 @@ def run(config: BenchmarkConfig, client: OllamaClient) -> list[BenchmarkRunResul
                 benchmark_name=f"json_schema_{spec.label}",
                 category="json_schema",
                 prompt_label=spec.label,
+                mode="chat",
             )
 
             validation = run_json_validation(

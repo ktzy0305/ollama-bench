@@ -1,11 +1,15 @@
-# Ollama Bench — Apple Silicon
+<div align="center">
+  <img src="./assets/ollama-bench-logo.png" alt="Ollama Logo" width="auto" height="100">
 
-![Python](https://img.shields.io/badge/python-%3E%3D3.12-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+  <p style="font-weight: bold; text-align: center">A reproducible benchmark suite for comparing Ollama versions on Apple Silicon.</p>
+  <div>
+    <img src="https://img.shields.io/badge/python-%3E%3D3.12-blue"/>
+    <img src="https://img.shields.io/badge/license-MIT-green"/>
+    <img src="https://img.shields.io/badge/Platforms-MacOS-lightgrey"/>
+  </div>
+  <p>Built to evaluate both engine performance and model capability on memory-constrained consumer hardware (tested on Apple M3 Pro, 18 GB unified memory).</p>
+</div>
 
-A reproducible benchmark suite for comparing **Ollama versions** on Apple Silicon. Built to evaluate both engine performance and model capability on memory-constrained consumer hardware (tested on Apple M3 Pro, 18 GB unified memory).
-
----
 
 ## Features
 
@@ -13,8 +17,8 @@ A reproducible benchmark suite for comparing **Ollama versions** on Apple Silico
 |---|---|
 | **Cold-start latency** | Model load time, TTFT, and memory at first request |
 | **Warm TTFT & tokens/s** | Responsiveness and decode throughput after warm-up |
-| **Prompt-length scaling** | Prefill cost across 256 → 8 192 tokens |
-| **Output-length scaling** | Sustained decode speed across 32 → 1 024 token outputs |
+| **Prompt-length scaling** | Prefill cost across 256 → 8192 tokens |
+| **Output-length scaling** | Sustained decode speed across 32 → 1024 token outputs |
 | **Repeated-run variance** | P95 / stddev / failure rate over 10–30 identical runs |
 | **JSON & schema adherence** | Parse success rate and Pydantic schema validation |
 | **Short coding tasks** | Unit-test pass rate for generated or repaired functions |
@@ -67,7 +71,7 @@ Results are written to `results/raw/` (JSON) and `results/summaries/` (CSV + con
 ```
 src/ollama_benchmark/
   config.py          BenchmarkConfig dataclass + YAML overlay loader
-  models.py          Pydantic v2 models (request / response / result shapes)
+  schemas.py         Pydantic v2 schemas (request / response / result shapes)
   client.py          OllamaClient — streaming httpx with precise TTFT timing
   metrics.py         Aggregate stats (mean / median / P95 / stddev)
   runner.py          BenchmarkRunner — run_once / run_repeated orchestration
@@ -90,10 +94,10 @@ results/
 
 ## Roadmap
 
-- [ ] Validate full suite on Ollama 0.18.3
+- [x] Validate full suite on Ollama 0.18.3
 - [ ] Re-run on Ollama 0.19.0 once 18 GB-compatible MLX models are available
 - [ ] Side-by-side comparison report (0.18.3 vs 0.19.0)
-- [ ] Prompt-scaling coverage up to 16 384 tokens
+- [ ] Prompt-scaling coverage up to 16384 tokens
 - [ ] Concurrent request benchmarks
 - [ ] Model-switching and KV-cache behaviour tests
 - [ ] Additional coding tasks and structured-output schemas

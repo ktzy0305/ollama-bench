@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import pytest
 
 from ollama_benchmark.metrics import (
@@ -8,7 +6,7 @@ from ollama_benchmark.metrics import (
     compute_tps_stats,
     compute_ttft_stats,
 )
-from ollama_benchmark.models import TimingResult
+from ollama_benchmark.schemas import TimingResult
 
 
 def _make_timing(ttft: float, tps: float, latency: float) -> TimingResult:
@@ -28,7 +26,11 @@ class TestComputeAggregate:
         assert stats.mean == pytest.approx(1.5)
 
     def test_median_odd(self):
-        results = [_make_timing(1.0, 10.0, 2.0), _make_timing(3.0, 10.0, 4.0), _make_timing(2.0, 10.0, 3.0)]
+        results = [
+            _make_timing(1.0, 10.0, 2.0),
+            _make_timing(3.0, 10.0, 4.0),
+            _make_timing(2.0, 10.0, 3.0),
+        ]
         stats = compute_aggregate(results, "ttft_seconds")
         assert stats.median == pytest.approx(2.0)
 
@@ -39,7 +41,11 @@ class TestComputeAggregate:
         assert stats.p95 == pytest.approx(19.0)
 
     def test_min_max(self):
-        results = [_make_timing(1.5, 10.0, 2.0), _make_timing(0.5, 10.0, 1.5), _make_timing(2.5, 10.0, 3.0)]
+        results = [
+            _make_timing(1.5, 10.0, 2.0),
+            _make_timing(0.5, 10.0, 1.5),
+            _make_timing(2.5, 10.0, 3.0),
+        ]
         stats = compute_aggregate(results, "ttft_seconds")
         assert stats.min == pytest.approx(0.5)
         assert stats.max == pytest.approx(2.5)

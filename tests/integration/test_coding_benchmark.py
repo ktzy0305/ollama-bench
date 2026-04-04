@@ -2,7 +2,6 @@
 Integration tests for the coding benchmark.
 Requires a live Ollama instance.
 """
-from __future__ import annotations
 
 from pathlib import Path
 

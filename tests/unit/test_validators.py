@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import pytest
 
 from ollama_benchmark.validators.coding import (
@@ -11,7 +9,7 @@ from ollama_benchmark.validators.json_schema import (
     validate_against_pydantic_model,
     validate_json_parse,
 )
-from ollama_benchmark.models import SimplePerson, NestedProfile
+from ollama_benchmark.schemas import SimplePerson, NestedProfile
 
 
 class TestExtractJson:

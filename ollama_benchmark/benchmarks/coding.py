@@ -4,11 +4,11 @@ from pathlib import Path
 
 from ollama_benchmark.client import OllamaClient
 from ollama_benchmark.config import BenchmarkConfig
-from ollama_benchmark.models import BenchmarkRunResult
+from ollama_benchmark.schemas import BenchmarkRunResult
 from ollama_benchmark.runner import BenchmarkRunner
 from ollama_benchmark.validators.coding import run_tests_against_code
 
-_PROMPTS_DIR = Path(__file__).parent.parent.parent.parent / "benchmarks" / "prompts"
+_PROMPTS_DIR = Path(__file__).parent.parent.parent / "benchmarks" / "prompts"
 _CODING_TASKS = ["reverse_string", "two_sum"]
 
 
@@ -49,6 +49,7 @@ def run(config: BenchmarkConfig, client: OllamaClient) -> list[BenchmarkRunResul
                 prompt_label=task_name,
                 # Use temperature=0 for deterministic code generation
                 extra_options={"temperature": 0, "seed": config.seed + i},
+                mode="chat",
             )
 
             validation = run_tests_against_code(
@@ -60,17 +61,21 @@ def run(config: BenchmarkConfig, client: OllamaClient) -> list[BenchmarkRunResul
             if validation.tests_passed > 0 and validation.tests_failed == 0:
                 passed_attempts += 1
 
-            result.metadata.update({
-                "attempt": i,
-                "syntax_valid": validation.syntax_valid,
-                "tests_passed": validation.tests_passed,
-                "tests_failed": validation.tests_failed,
-                "tests_total": validation.tests_total,
-                "timeout_expired": validation.timeout_expired,
-                "validation_error": validation.error,
-            })
+            result.metadata.update(
+                {
+                    "attempt": i,
+                    "syntax_valid": validation.syntax_valid,
+                    "tests_passed": validation.tests_passed,
+                    "tests_failed": validation.tests_failed,
+                    "tests_total": validation.tests_total,
+                    "timeout_expired": validation.timeout_expired,
+                    "validation_error": validation.error,
+                }
+            )
             all_results.append(result)
 
-        print(f"  coding {task_name}: {passed_attempts}/{n_attempts} attempts passed all tests")
+        print(
+            f"  coding {task_name}: {passed_attempts}/{n_attempts} attempts passed all tests"
+        )
 
     return all_results

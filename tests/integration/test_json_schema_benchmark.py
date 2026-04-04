@@ -2,7 +2,6 @@
 Integration tests for the JSON schema benchmark.
 Requires a live Ollama instance.
 """
-from __future__ import annotations
 
 import pytest
 

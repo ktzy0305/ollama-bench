@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from collections import defaultdict
 
 from ollama_benchmark.metrics import (
@@ -7,7 +5,7 @@ from ollama_benchmark.metrics import (
     compute_ttft_stats,
     compute_tps_stats,
 )
-from ollama_benchmark.models import AggregateStats, BenchmarkRunResult
+from ollama_benchmark.schemas import AggregateStats, BenchmarkRunResult
 
 
 def aggregate_run_results(

@@ -15,7 +15,7 @@ from ollama_benchmark.benchmarks import (
 )
 from ollama_benchmark.client import OllamaClient
 from ollama_benchmark.config import load_config
-from ollama_benchmark.models import BenchmarkRunResult, BenchmarkSummary
+from ollama_benchmark.schemas import BenchmarkRunResult, BenchmarkSummary
 from ollama_benchmark.reporting.export import (
     ensure_results_dirs,
     export_csv,
@@ -79,6 +79,11 @@ def main() -> None:
         action="store_true",
         help="Check that Ollama is reachable and exit",
     )
+    parser.add_argument(
+        "--disable-thinking",
+        action="store_true",
+        help="Pass think=false to models that support thinking mode (e.g. Qwen3)",
+    )
     args = parser.parse_args()
 
     config = load_config(args.config)
@@ -86,6 +91,8 @@ def main() -> None:
         config.model = args.model
     if args.repetitions:
         config.variance_repetitions = args.repetitions
+    if args.disable_thinking:
+        config.disable_thinking = True
     config.results_dir = args.output_dir
 
     client = OllamaClient(config)
@@ -99,6 +106,21 @@ def main() -> None:
     print(f"Ollama version : {ollama_version or 'unknown'}")
     print(f"Model          : {config.model}")
     print(f"Repetitions    : {config.variance_repetitions}")
+    print(f"Thinking       : {'disabled' if config.disable_thinking else 'enabled (model default)'}")
+
+    if not client.is_model_available(config.model):
+        print(f"\nModel '{config.model}' is not pulled locally.")
+        if sys.stdin.isatty():
+            answer = input("Pull it now? [y/N] ").strip().lower()
+        else:
+            answer = "n"
+        if answer == "y":
+            print(f"Pulling {config.model} ...")
+            client.pull_model(config.model)
+            print(f"Pull complete.")
+        else:
+            print("Aborting.")
+            sys.exit(1)
 
     if args.dry_run:
         print("Dry run OK.")

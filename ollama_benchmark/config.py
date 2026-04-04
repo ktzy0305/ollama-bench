@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -32,13 +30,18 @@ class BenchmarkConfig:
     prompt_scaling_sizes: list[int] = field(default_factory=lambda: [256, 2048, 8192])
 
     # Output scaling: max_tokens per run
-    output_scaling_sizes: list[int] = field(default_factory=lambda: [32, 128, 512, 1024])
+    output_scaling_sizes: list[int] = field(
+        default_factory=lambda: [32, 128, 512, 1024]
+    )
 
     # Fixed output tokens for prompt-scaling benchmark
     fixed_output_tokens: int = 64
 
     # Fixed input prompt for output-scaling benchmark
     fixed_input_prompt: str = "Explain the concept of recursion in one paragraph."
+
+    # Disable thinking mode for models that support it (e.g. Qwen3)
+    disable_thinking: bool = False
 
     # Results directory
     results_dir: str = "results"

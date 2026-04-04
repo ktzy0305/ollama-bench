@@ -1,10 +1,8 @@
-from __future__ import annotations
-
 import os
 
 import psutil
 
-from ollama_benchmark.models import SystemStats
+from ollama_benchmark.schemas import SystemStats
 
 
 class SystemStatsCollector:
@@ -13,7 +11,7 @@ class SystemStatsCollector:
 
     def snapshot(self) -> SystemStats:
         mem_info = self._process.memory_info()
-        rss_mb = mem_info.rss / (1024 ** 2)
+        rss_mb = mem_info.rss / (1024**2)
         cpu = psutil.cpu_percent(interval=None)
         mem_percent = psutil.virtual_memory().percent
         return SystemStats(

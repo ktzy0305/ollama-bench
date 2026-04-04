@@ -1,12 +1,11 @@
-from __future__ import annotations
-
 from typing import Any
 from pydantic import BaseModel, Field
 
 
 # ---------------------------------------------------------------------------
-# Ollama API shapes
+# Ollama /api/generate shapes
 # ---------------------------------------------------------------------------
+
 
 class GenerateRequest(BaseModel):
     model: str
@@ -21,15 +20,46 @@ class StreamChunk(BaseModel):
     response: str = ""
     done: bool = False
     eval_count: int | None = None
-    eval_duration: int | None = None          # nanoseconds
+    eval_duration: int | None = None  # nanoseconds
     prompt_eval_count: int | None = None
-    prompt_eval_duration: int | None = None   # nanoseconds
-    load_duration: int | None = None          # nanoseconds
+    prompt_eval_duration: int | None = None  # nanoseconds
+    load_duration: int | None = None  # nanoseconds
+
+
+# ---------------------------------------------------------------------------
+# Ollama /api/chat shapes
+# ---------------------------------------------------------------------------
+
+
+class ChatMessage(BaseModel):
+    role: str = "user"
+    content: str = ""
+    thinking: str | None = None  # populated by reasoning models when thinking is enabled
+
+
+class ChatRequest(BaseModel):
+    model: str
+    messages: list[ChatMessage]
+    stream: bool = True
+    options: dict[str, Any] = Field(default_factory=dict)
+    keep_alive: str = "5m"
+
+
+class ChatStreamChunk(BaseModel):
+    model: str = ""
+    message: ChatMessage = Field(default_factory=ChatMessage)
+    done: bool = False
+    eval_count: int | None = None
+    eval_duration: int | None = None  # nanoseconds
+    prompt_eval_count: int | None = None
+    prompt_eval_duration: int | None = None  # nanoseconds
+    load_duration: int | None = None  # nanoseconds
 
 
 # ---------------------------------------------------------------------------
 # Timing and system stats
 # ---------------------------------------------------------------------------
+
 
 class TimingResult(BaseModel):
     ttft_seconds: float
@@ -52,6 +82,7 @@ class SystemStats(BaseModel):
 # Benchmark result
 # ---------------------------------------------------------------------------
 
+
 class BenchmarkRunResult(BaseModel):
     benchmark_name: str
     category: str
@@ -69,6 +100,7 @@ class BenchmarkRunResult(BaseModel):
 # Aggregate statistics
 # ---------------------------------------------------------------------------
 
+
 class AggregateStats(BaseModel):
     mean: float
     median: float
@@ -83,6 +115,7 @@ class AggregateStats(BaseModel):
 # Top-level summary export
 # ---------------------------------------------------------------------------
 
+
 class BenchmarkSummary(BaseModel):
     suite_run_id: str
     timestamp: str
@@ -95,6 +128,7 @@ class BenchmarkSummary(BaseModel):
 # ---------------------------------------------------------------------------
 # Pydantic schemas used in the JSON adherence benchmark
 # ---------------------------------------------------------------------------
+
 
 class SimplePerson(BaseModel):
     name: str

@@ -1,11 +1,9 @@
-from __future__ import annotations
-
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from ollama_benchmark.config import BenchmarkConfig
-from ollama_benchmark.models import TimingResult
+from ollama_benchmark.schemas import TimingResult
 from ollama_benchmark.runner import BenchmarkRunner
 
 

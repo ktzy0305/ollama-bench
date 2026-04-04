@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ollama Benchmark · Apple M3 Pro 18 GB</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0d1117;
+      --surface: #161b22;
+      --border:  #30363d;
+      --text:    #e6edf3;
+      --muted:   #8b949e;
+      --accent:  #58a6ff;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    /* ── Header ──────────────────────────────────────── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 2rem 1.5rem 1.5rem;
+      text-align: center;
+    }
+
+    header .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    header .logo img { height: 48px; border-radius: 8px; }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header .meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1.25rem;
+      margin-top: 0.75rem;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    .badge {
+      background: #1f2937;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.15rem 0.65rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge.v-badge {
+      border-radius: 5px;
+      padding: 0.2rem 0.6rem;
+    }
+
+    /* ── Nav ─────────────────────────────────────────── */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 1.5rem;
+      display: flex;
+      gap: 0.25rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    nav::-webkit-scrollbar { display: none; }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      padding: 0.65rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    nav a:hover { color: var(--text); border-color: var(--border); }
+
+    /* ── Main layout ─────────────────────────────────── */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+
+    .section-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    /* ── Version legend ──────────────────────────────── */
+    .version-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .vl-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.82rem;
+    }
+
+    .vl-swatch {
+      width: 28px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .vl-item .pending {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    /* ── Comparison table ────────────────────────────── */
+    .comparison-table-wrap {
+      overflow-x: auto;
+    }
+
+    table.comparison {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    table.comparison th,
+    table.comparison td {
+      padding: 0.55rem 0.85rem;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.comparison th {
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: #0d1117;
+    }
+
+    table.comparison td:first-child,
+    table.comparison th:first-child {
+      text-align: left;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    table.comparison tr:last-child td { border-bottom: none; }
+
+    table.comparison .delta.pos { color: #4ade80; font-weight: 600; }
+    table.comparison .delta.neg { color: #f87171; font-weight: 600; }
+    table.comparison .delta.neu { color: var(--muted); }
+
+    .pending-cell { color: var(--muted); font-style: italic; font-size: 0.75rem; }
+
+    /* ── Model cards ─────────────────────────────────── */
+    .model-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 1rem;
+    }
+
+    .model-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      border-top: 3px solid transparent;
+    }
+
+    .model-card .card-name {
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+      word-break: break-all;
+    }
+
+    .model-card .card-versions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .model-card .version-row { }
+
+    .model-card .ver-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 0.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .model-card .ver-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .model-card .ver-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.15rem 0.5rem;
+    }
+
+    .model-card .stat-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .model-card .stat-lbl { font-size: 0.6rem; color: var(--muted); }
+    .model-card .stat-val { font-size: 0.82rem; font-weight: 700; }
+    .model-card .stat-unit { font-size: 0.6rem; color: var(--muted); font-weight: 400; }
+
+    .model-card .card-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 0.5rem 0;
+    }
+
+    .model-card .pending-ver {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .thinking-badge {
+      display: inline-block;
+      margin-top: 0.5rem;
+      background: rgba(251,146,60,0.15);
+      border: 1px solid rgba(251,146,60,0.4);
+      border-radius: 4px;
+      padding: 0.1rem 0.4rem;
+      font-size: 0.6rem;
+      color: #fb923c;
+      font-weight: 600;
+    }
+
+    /* ── Chart cards & grid ──────────────────────────── */
+    .chart-grid { display: grid; gap: 1.5rem; }
+    .chart-grid.two-col { grid-template-columns: 1fr 1fr; }
+
+    @media (max-width: 780px) {
+      .chart-grid.two-col { grid-template-columns: 1fr; }
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem 1.5rem;
+    }
+
+    .chart-card .chart-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 0.2rem;
+    }
+
+    .chart-card .chart-desc {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+      line-height: 1.5;
+    }
+
+    /* ── Model filter (line charts) ──────────────────── */
+    .model-filter {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .model-filter label {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+      cursor: pointer;
+      background: #1f2937;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.2rem 0.55rem;
+      transition: color 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+
+    .model-filter label:hover { color: var(--text); }
+    .model-filter label.active {
+      color: var(--text);
+      border-color: #4b5563;
+      background: #2d3748;
+    }
+
+    .model-filter label .mf-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .model-filter input[type=checkbox] { display: none; }
+
+    /* ── Callouts ────────────────────────────────────── */
+    .callout {
+      background: #1c2333;
+      border: 1px solid #2d3748;
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .callout strong { color: var(--text); }
+    .callout.warn { border-left-color: #fb923c; }
+    .callout.info { border-left-color: var(--accent); }
+
+    /* ── Footer ──────────────────────────────────────── */
+    footer {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2rem;
+    }
+
+    footer h4 { color: var(--text); font-size: 0.8rem; margin-bottom: 0.4rem; }
+    footer p, footer li { margin-bottom: 0.2rem; }
+    footer ul { padding-left: 1rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <img src="logo.png" alt="" onerror="this.style.display='none'">
+    <h1>Ollama Benchmark Results</h1>
+  </div>
+  <div class="meta">
+    <span>
+      <strong>Hardware&nbsp;</strong>
+      <span class="badge">Apple M3 Pro · 18 GB Unified Memory</span>
+    </span>
+    <span id="version-badges"></span>
+    <span><strong>Models&nbsp;</strong><span class="badge">8 tested</span></span>
+    <span><strong>Updated&nbsp;</strong><span class="badge">April 2026</span></span>
+  </div>
+</header>
+
+<nav>
+  <a href="#comparison">Version Comparison</a>
+  <a href="#overview">Models</a>
+  <a href="#throughput">Throughput</a>
+  <a href="#cold-start">Cold Start</a>
+  <a href="#prompt-scaling">Prompt Scaling</a>
+  <a href="#output-scaling">Output Scaling</a>
+  <a href="#variance">Variance</a>
+  <a href="#memory">Memory</a>
+  <a href="#long-context">Long Context</a>
+</nav>
+
+<main>
+
+  <!-- ── Version Comparison ──────────────────────────── -->
+  <section id="comparison">
+    <div class="section-title">Version Comparison</div>
+    <div class="section-sub">Average across all models · higher tok/s and lower latency is better</div>
+
+    <div class="version-legend" id="version-legend" style="margin-bottom:1.25rem"></div>
+
+    <div class="chart-card" style="padding-bottom:1.25rem">
+      <div class="comparison-table-wrap">
+        <table class="comparison" id="comparison-table"></table>
+      </div>
+    </div>
+
+    <div id="comparison-callout" style="margin-top:1rem"></div>
+  </section>
+
+  <!-- ── Model Overview ──────────────────────────────── -->
+  <section id="overview">
+    <div class="section-title">Models</div>
+    <div class="section-sub">Per-model summary across all tested Ollama versions</div>
+    <div class="model-cards" id="model-cards"></div>
+    <div class="callout" style="margin-top:1rem">
+      <strong>Thinking models:</strong> qwen3:4b and qwen3.5:4b use chain-of-thought reasoning before
+      emitting visible output. Their high TTFT is intentional, not a performance defect.
+    </div>
+  </section>
+
+  <!-- ── Throughput & TTFT ──────────────────────────── -->
+  <section id="throughput">
+    <div class="section-title">Throughput &amp; Latency (Warm)</div>
+    <div class="section-sub">10 warm runs after one warmup · short prompt · bars grouped by model, colored by version</div>
+    <div class="chart-grid two-col">
+      <div class="chart-card">
+        <div class="chart-title">Tokens per Second</div>
+        <div class="chart-desc">Mean decode throughput across warm runs. Higher is better.</div>
+        <canvas id="chart-tps"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Time to First Token (TTFT)</div>
+        <div class="chart-desc">Mean TTFT across warm runs. Lower is better. Thinking models (†) show elevated values due to internal reasoning chains.</div>
+        <canvas id="chart-ttft"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Cold Start ─────────────────────────────────── -->
+  <section id="cold-start">
+    <div class="section-title">Cold Start</div>
+    <div class="section-sub">Model load latency measured from the Ollama API load_duration field</div>
+    <div class="chart-card">
+      <div class="chart-title">Load Duration — First Cold-Start Run</div>
+      <div class="chart-desc">Time Ollama spent loading the model into memory before serving the first token.</div>
+      <canvas id="chart-cold-start"></canvas>
+    </div>
+    <div class="callout warn" style="margin-top:1rem">
+      <strong>llama3.2:3b anomaly:</strong> First cold-start load was 10.13 s — well above subsequent runs (~0.62 s).
+      This reflects the model being fully evicted from the OS page cache. Later cold-start runs are consistent.
+    </div>
+  </section>
+
+  <!-- ── Prompt Scaling ─────────────────────────────── -->
+  <section id="prompt-scaling">
+    <div class="section-title">Prompt Length Scaling</div>
+    <div class="section-sub">Mean TTFT across 3 reps per size · output fixed at 64 tokens · Y-axis log scale</div>
+    <div class="chart-card">
+      <div class="chart-title">TTFT vs Input Context Size</div>
+      <div class="chart-desc">Solid lines = 0.18.3. Each additional version adds dashed lines. Use the filter to reduce clutter.</div>
+      <div class="model-filter" id="filter-prompt"></div>
+      <canvas id="chart-prompt-scaling"></canvas>
+    </div>
+  </section>
+
+  <!-- ── Output Scaling ─────────────────────────────── -->
+  <section id="output-scaling">
+    <div class="section-title">Output Length Scaling</div>
+    <div class="section-sub">Mean tok/s across 3 reps per output length · fixed short input prompt</div>
+    <div class="chart-card">
+      <div class="chart-title">Throughput vs Output Length</div>
+      <div class="chart-desc">Stable lines indicate consistent decode speed. Drops may indicate memory pressure at longer sequences.</div>
+      <div class="model-filter" id="filter-output"></div>
+      <canvas id="chart-output-scaling"></canvas>
+    </div>
+  </section>
+
+  <!-- ── Variance & Memory ──────────────────────────── -->
+  <section id="variance">
+    <div class="section-title">Variance &amp; Memory</div>
+    <div class="chart-grid two-col">
+      <div class="chart-card">
+        <div class="chart-title">Run-to-Run TTFT Std Dev</div>
+        <div class="chart-desc">Standard deviation of TTFT across 10 identical runs. Lower = more predictable. phi4-mini-reasoning omitted (measurement error).</div>
+        <canvas id="chart-variance"></canvas>
+      </div>
+      <div class="chart-card" id="memory">
+        <div class="chart-title">System Memory Pressure</div>
+        <div class="chart-desc">Mean system memory % during warm runs. On unified memory Macs, sustained high usage increases swap risk.</div>
+        <canvas id="chart-memory"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Long Context ────────────────────────────────── -->
+  <section id="long-context">
+    <div class="section-title">Long-Context Retrieval</div>
+    <div class="section-sub">~645-token context · fact planted at beginning or end · mean TTFT across 3 runs</div>
+    <div class="chart-card">
+      <div class="chart-title">TTFT — Fact Position in Context</div>
+      <div class="chart-desc">Compares TTFT when the target fact is at the start vs end of the context. A gap may indicate position-sensitive attention cost.</div>
+      <canvas id="chart-long-context"></canvas>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div>
+    <h4>Hardware &amp; Software</h4>
+    <p>Device: Apple M3 Pro · 18 GB Unified Memory</p>
+    <p>Ollama versions: 0.18.3 (more pending)</p>
+    <p>Benchmark run: April 2026</p>
+  </div>
+  <div>
+    <h4>Methodology</h4>
+    <ul>
+      <li>temperature 0, seed 42, top_p 1.0</li>
+      <li>1 warmup run before warm benchmarks</li>
+      <li>10 repetitions for variance analysis</li>
+      <li>3 repetitions for scaling benchmarks</li>
+      <li>Cold start: model unloaded before first run</li>
+    </ul>
+  </div>
+  <div>
+    <h4>Notes</h4>
+    <ul>
+      <li>qwen3 models use chain-of-thought thinking</li>
+      <li>phi4 variance benchmark: measurement error (N/A)</li>
+      <li>Default quantization from Ollama registry</li>
+      <li>Single device — results not averaged across machines</li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// DATA — keyed by version then model.
+// To add a new version: add its key to VERSIONS and populate DATA[version].
+// ─────────────────────────────────────────────────────────────────────────────
+
+const VERSIONS = ['0.18.3', '0.20.0'];
+// Add '0.19.0' here and populate DATA['0.19.0'] when results are available.
+
+const VERSION_COLORS = {
+  '0.18.3': { border: '#3b82f6', bg: 'rgba(59,130,246,0.22)' },
+  '0.19.0': { border: '#f59e0b', bg: 'rgba(245,158,11,0.22)' },
+  '0.20.0': { border: '#10b981', bg: 'rgba(16,185,129,0.22)' },
+};
+
+// Per-model colors used for line charts (model identity matters more than version there).
+const MODEL_COLORS = {
+  'llama3.2:3b':               '#4ade80',
+  'llama3.1:8b':               '#60a5fa',
+  'qwen3:4b':                  '#fb923c',
+  'qwen3.5:4b':                '#f87171',
+  'phi4-mini-reasoning:latest':'#c084fc',
+  'gemma3:4b':                 '#34d399',
+  'ministral-3:3b':            '#f472b6',
+  'deepseek-r1:8b':            '#22d3ee',
+};
+
+const MODELS = [
+  'llama3.2:3b',
+  'llama3.1:8b',
+  'qwen3:4b',
+  'qwen3.5:4b',
+  'phi4-mini-reasoning:latest',
+  'gemma3:4b',
+  'ministral-3:3b',
+  'deepseek-r1:8b',
+];
+
+const SHORT = {
+  'llama3.2:3b':               'llama3.2:3b',
+  'llama3.1:8b':               'llama3.1:8b',
+  'qwen3:4b':                  'qwen3:4b †',
+  'qwen3.5:4b':                'qwen3.5:4b †',
+  'phi4-mini-reasoning:latest':'phi4-mini',
+  'gemma3:4b':                 'gemma3:4b',
+  'ministral-3:3b':            'ministral-3:3b',
+  'deepseek-r1:8b':            'deepseek-r1:8b †',
+};
+
+const THINKING = new Set(['qwen3:4b', 'qwen3.5:4b', 'deepseek-r1:8b']);
+
+const DATA = {
+  '0.18.3': {
+    'llama3.2:3b': {
+      cold_start:     { first_load: 10.134, warm_ttft_mean: 0.801 },
+      warm_latency:   { tps_mean: 68.97, tps_std: 0.26, ttft_mean: 0.1439, ttft_std: 0.0042 },
+      prompt_scaling: { '256': { ttft: 0.148 }, '2048': { ttft: 0.154 }, '8192': { ttft: 6.980 } },
+      output_scaling: { '32': { tps: 62.15 }, '128': { tps: 60.61 }, '512': { tps: 59.63 }, '1024': { tps: 59.39 } },
+      variance:       { ttft_mean: 0.1423, ttft_std: 0.0071 },
+      memory:         { mem_pct: 81.9 },
+      long_context:   { beginning: 0.458, end: 0.459 },
+    },
+    'llama3.1:8b': {
+      cold_start:     { first_load: 2.879, warm_ttft_mean: 1.173 },
+      warm_latency:   { tps_mean: 32.15, tps_std: 0.09, ttft_mean: 0.1624, ttft_std: 0.0055 },
+      prompt_scaling: { '256': { ttft: 0.168 }, '2048': { ttft: 0.173 }, '8192': { ttft: 16.07 } },
+      output_scaling: { '32': { tps: 28.04 }, '128': { tps: 28.01 }, '512': { tps: 26.69 }, '1024': { tps: 27.58 } },
+      variance:       { ttft_mean: 0.1694, ttft_std: 0.0034 },
+      memory:         { mem_pct: 72.1 },
+      long_context:   { beginning: 0.956, end: 0.939 },
+    },
+    'qwen3:4b': {
+      cold_start:     { first_load: 1.669, warm_ttft_mean: 5.122 },
+      warm_latency:   { tps_mean: 45.76, tps_std: 2.60, ttft_mean: 4.118, ttft_std: 0.286 },
+      prompt_scaling: { '256': { ttft: 1.494 }, '2048': { ttft: 1.661 }, '8192': { ttft: 11.147 } },
+      output_scaling: { '32': { tps: 48.88 }, '128': { tps: 47.77 }, '512': { tps: 46.97 }, '1024': { tps: 46.08 } },
+      variance:       { ttft_mean: 3.945, ttft_std: 0.0044 },
+      memory:         { mem_pct: 69.3 },
+      long_context:   { beginning: 8.027, end: 11.205 },
+    },
+    'qwen3.5:4b': {
+      cold_start:     { first_load: 2.675, warm_ttft_mean: 10.276 },
+      warm_latency:   { tps_mean: 23.49, tps_std: 0.32, ttft_mean: 8.170, ttft_std: 0.112 },
+      prompt_scaling: { '256': { ttft: 3.863 }, '2048': { ttft: 7.413 }, '8192': { ttft: 20.269 } },
+      output_scaling: { '32': { tps: 24.23 }, '128': { tps: 23.73 }, '512': { tps: 23.58 }, '1024': { tps: 23.10 } },
+      variance:       { ttft_mean: 8.209, ttft_std: 0.0873 },
+      memory:         { mem_pct: 75.9 },
+      long_context:   { beginning: 10.917, end: 15.958 },
+    },
+    'phi4-mini-reasoning:latest': {
+      cold_start:     { first_load: 1.167, warm_ttft_mean: 1.091 },
+      warm_latency:   { tps_mean: 40.11, tps_std: 0.10, ttft_mean: 0.1623, ttft_std: 0.0031 },
+      prompt_scaling: { '256': { ttft: 0.157 }, '2048': { ttft: 0.175 }, '8192': { ttft: 7.939 } },
+      output_scaling: { '32': { tps: 41.28 }, '128': { tps: 40.49 }, '512': { tps: 40.07 }, '1024': { tps: 39.92 } },
+      variance:       null,  // measurement error — all 10 runs failed
+      memory:         { mem_pct: 80.4 },
+      long_context:   { beginning: 0.516, end: 0.516 },
+    },
+    'gemma3:4b': {
+      cold_start:     { first_load: 1.418, warm_ttft_mean: 1.130 },
+      warm_latency:   { tps_mean: 53.37, tps_std: 0.63, ttft_mean: 0.2209, ttft_std: 0.0040 },
+      prompt_scaling: { '256': { ttft: 0.222 }, '2048': { ttft: 3.794 }, '8192': { ttft: 7.573 } },
+      output_scaling: { '32': { tps: 47.69 }, '128': { tps: 47.18 }, '512': { tps: 46.55 }, '1024': { tps: 46.03 } },
+      variance:       { ttft_mean: 0.2287, ttft_std: 0.0083 },
+      memory:         { mem_pct: 72.0 },
+      long_context:   { beginning: 0.618, end: 0.620 },
+    },
+    'ministral-3:3b': {
+      cold_start:     { first_load: 1.538, warm_ttft_mean: 2.077 },
+      warm_latency:   { tps_mean: 62.05, tps_std: 0.62, ttft_mean: 0.1420, ttft_std: 0.0052 },
+      prompt_scaling: { '256': { ttft: 0.141 }, '2048': { ttft: 0.151 }, '8192': { ttft: 7.743 } },
+      output_scaling: { '32': { tps: 56.94 }, '128': { tps: 55.02 }, '512': { tps: 53.51 }, '1024': { tps: 54.43 } },
+      variance:       { ttft_mean: 0.1457, ttft_std: 0.0064 },
+      memory:         { mem_pct: 80.9 },
+      long_context:   { beginning: 0.525, end: 0.520 },
+    },
+    'deepseek-r1:8b': {
+      cold_start:     { first_load: 2.144, warm_ttft_mean: 5.286 },
+      warm_latency:   { tps_mean: 26.33, tps_std: 0.08, ttft_mean: 3.120, ttft_std: 0.011 },
+      prompt_scaling: { '256': { ttft: 2.596 }, '2048': { ttft: 2.698 }, '8192': { ttft: 18.709 } },
+      output_scaling: { '32': { tps: 26.90 }, '128': { tps: 25.68 }, '512': { tps: 25.10 }, '1024': { tps: 25.69 } },
+      variance:       { ttft_mean: 3.114, ttft_std: 0.0038 },
+      memory:         { mem_pct: 84.1 },
+      long_context:   { beginning: 8.668, end: 12.561 },
+    },
+  },
+
+  // ── 0.20.0 — models tested so far ────────────────────────────────────────
+  '0.20.0': {
+    'llama3.2:3b': {
+      cold_start:     { first_load: 1.387, warm_ttft_mean: 0.791 },
+      warm_latency:   { tps_mean: 68.80, tps_std: 0.57, ttft_mean: 0.1422, ttft_std: 0.0066 },
+      prompt_scaling: { '256': { ttft: 0.150 }, '2048': { ttft: 0.149 }, '8192': { ttft: 6.999 } },
+      output_scaling: { '32': { tps: 61.61 }, '128': { tps: 59.96 }, '512': { tps: 58.97 }, '1024': { tps: 58.74 } },
+      variance:       { ttft_mean: 0.1295, ttft_std: 0.0122 },
+      memory:         { mem_pct: 58.9 },
+      long_context:   { beginning: 0.456, end: 0.452 },
+    },
+    'phi4-mini-reasoning:latest': {
+      cold_start:     { first_load: 0.898, warm_ttft_mean: 1.096 },
+      warm_latency:   { tps_mean: 40.16, tps_std: 0.11, ttft_mean: 0.1640, ttft_std: 0.0046 },
+      prompt_scaling: { '256': { ttft: 0.165 }, '2048': { ttft: 0.178 }, '8192': { ttft: 7.941 } },
+      output_scaling: { '32': { tps: 41.51 }, '128': { tps: 40.50 }, '512': { tps: 40.09 }, '1024': { tps: 40.04 } },
+      variance:       null,  // measurement error — all 10 runs failed (same as 0.18.3)
+      memory:         { mem_pct: 51.7 },
+      long_context:   { beginning: 0.524, end: 0.519 },
+    },
+  },
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Average of a list, ignoring nulls. */
+function avg(vals) {
+  const valid = vals.filter(v => v != null && !isNaN(v));
+  return valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
+}
+
+/** Format a delta as +X% or −X%. */
+function fmtDelta(base, next, higherBetter = true) {
+  if (base == null || next == null) return null;
+  const pct = ((next - base) / base) * 100;
+  const improved = higherBetter ? pct > 0 : pct < 0;
+  const sign = pct >= 0 ? '+' : '';
+  return { text: `${sign}${pct.toFixed(1)}%`, cls: improved ? 'pos' : (pct === 0 ? 'neu' : 'neg') };
+}
+
+Chart.defaults.color = '#8b949e';
+Chart.defaults.borderColor = '#30363d';
+Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif";
+Chart.defaults.font.size = 11;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Header version badges
+// ─────────────────────────────────────────────────────────────────────────────
+
+function renderVersionBadges() {
+  const el = document.getElementById('version-badges');
+  const parts = VERSIONS.map(v => {
+    const col = VERSION_COLORS[v]?.border ?? '#8b949e';
+    return `<span class="badge v-badge" style="color:${col};border-color:${col}33">Ollama ${v}</span>`;
+  }).join(' ');
+  el.innerHTML = `<strong>Versions&nbsp;</strong>${parts}`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Version legend
+// ─────────────────────────────────────────────────────────────────────────────
+
+function renderVersionLegend() {
+  const el = document.getElementById('version-legend');
+  const allVersions = ['0.18.3', '0.19.0', '0.20.0'];
+  el.innerHTML = allVersions.map(v => {
+    const col = VERSION_COLORS[v]?.border ?? '#8b949e';
+    const has = VERSIONS.includes(v);
+    return `
+      <div class="vl-item">
+        <div class="vl-swatch" style="background:${has ? col : '#2d3748'};border:1px solid ${col}55"></div>
+        <span style="color:${has ? 'var(--text)' : 'var(--muted)'}">Ollama ${v}</span>
+        ${!has ? '<span class="pending">· pending</span>' : ''}
+      </div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Comparison table
+// ─────────────────────────────────────────────────────────────────────────────
+
+function renderComparisonTable() {
+  const metrics = [
+    {
+      label: 'Warm tok/s',
+      unit: 'tok/s',
+      higherBetter: true,
+      get: (v, m) => DATA[v]?.[m]?.warm_latency?.tps_mean,
+      fmt: x => x?.toFixed(1) ?? '—',
+    },
+    {
+      label: 'Warm TTFT',
+      unit: 'ms',
+      higherBetter: false,
+      get: (v, m) => DATA[v]?.[m]?.warm_latency?.ttft_mean != null
+        ? DATA[v][m].warm_latency.ttft_mean * 1000 : null,
+      fmt: x => x != null ? `${x.toFixed(0)}` : '—',
+    },
+    {
+      label: 'Cold start (load)',
+      unit: 's',
+      higherBetter: false,
+      get: (v, m) => DATA[v]?.[m]?.cold_start?.first_load,
+      fmt: x => x?.toFixed(2) ?? '—',
+    },
+    {
+      label: 'Prompt 8 k TTFT',
+      unit: 's',
+      higherBetter: false,
+      get: (v, m) => DATA[v]?.[m]?.prompt_scaling?.['8192']?.ttft,
+      fmt: x => x?.toFixed(2) ?? '—',
+    },
+    {
+      label: 'Memory pressure',
+      unit: '%',
+      higherBetter: false,
+      get: (v, m) => DATA[v]?.[m]?.memory?.mem_pct,
+      fmt: x => x?.toFixed(1) ?? '—',
+    },
+  ];
+
+  const allVersions = ['0.18.3', '0.19.0', '0.20.0'];
+  const baseVersion = VERSIONS[0];
+
+  // Build header row
+  let thead = '<thead><tr><th>Metric</th>';
+  allVersions.forEach(v => {
+    const col = VERSION_COLORS[v]?.border ?? '#8b949e';
+    const has = VERSIONS.includes(v);
+    thead += `<th style="color:${has ? col : 'var(--muted)'}">Ollama ${v}</th>`;
+    if (v !== '0.18.3') {
+      thead += `<th style="color:var(--muted)">vs 0.18.3</th>`;
+    }
+  });
+  thead += '</tr></thead>';
+
+  // Build body rows
+  let tbody = '<tbody>';
+  metrics.forEach(metric => {
+    // Average across models for each version
+    const vAvgs = {};
+    allVersions.forEach(v => {
+      const vals = MODELS.map(m => metric.get(v, m)).filter(x => x != null);
+      vAvgs[v] = vals.length ? avg(vals) : null;
+    });
+
+    tbody += `<tr><td>${metric.label}<span style="color:var(--muted);font-size:0.7rem;margin-left:0.3rem">${metric.unit}</span></td>`;
+
+    allVersions.forEach(v => {
+      const has = VERSIONS.includes(v);
+      const val = vAvgs[v];
+      const col = VERSION_COLORS[v]?.border ?? '#8b949e';
+      if (has && val != null) {
+        tbody += `<td style="color:${col};font-weight:600">${metric.fmt(val)}</td>`;
+      } else {
+        tbody += `<td class="pending-cell">${has ? '—' : 'pending'}</td>`;
+      }
+
+      if (v !== '0.18.3') {
+        if (has && vAvgs['0.18.3'] != null && val != null) {
+          const d = fmtDelta(vAvgs['0.18.3'], val, metric.higherBetter);
+          tbody += `<td class="delta ${d.cls}">${d.text}</td>`;
+        } else {
+          tbody += `<td class="delta neu pending-cell">—</td>`;
+        }
+      }
+    });
+
+    tbody += '</tr>';
+  });
+  tbody += '</tbody>';
+
+  document.getElementById('comparison-table').innerHTML = thead + tbody;
+
+  // Callout
+  const callout = document.getElementById('comparison-callout');
+  if (VERSIONS.length === 1) {
+    callout.innerHTML = `
+      <div class="callout info">
+        <strong>0.19.0 and 0.20.0 results pending.</strong>
+        The benchmark suite is ready to run — once those versions have compatible models for 18 GB
+        unified memory, re-run the suite and add the data to <code>DATA['0.20.0']</code> in this page.
+        The table above and all charts will update automatically.
+      </div>`;
+  } else {
+    const pendingModels = MODELS.filter(m =>
+      VERSIONS.some(v => v !== '0.18.3' && DATA[v]?.[m] == null)
+    );
+    if (pendingModels.length) {
+      callout.innerHTML = `
+        <div class="callout info">
+          <strong>0.20.0 coverage is partial.</strong>
+          Results so far: llama3.2:3b and phi4-mini-reasoning:latest.
+          Remaining models (${pendingModels.map(m => `<code>${m}</code>`).join(', ')})
+          will be added as runs complete.
+        </div>`;
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Model cards
+// ─────────────────────────────────────────────────────────────────────────────
+
+function renderCards() {
+  const container = document.getElementById('model-cards');
+  MODELS.forEach(m => {
+    const col = MODEL_COLORS[m];
+    const thinking = THINKING.has(m);
+
+    let versionsHtml = VERSIONS.map((v, i) => {
+      const d = DATA[v]?.[m];
+      if (!d) return `<div class="version-row"><div class="ver-label"><span class="ver-dot" style="background:${VERSION_COLORS[v].border}"></span>v${v}</div><span class="pending-ver">no data</span></div>`;
+      const vcol = VERSION_COLORS[v].border;
+      const tps = d.warm_latency.tps_mean.toFixed(1);
+      const ttft = (d.warm_latency.ttft_mean * 1000).toFixed(0);
+      return `
+        ${i > 0 ? '<div class="card-divider"></div>' : ''}
+        <div class="version-row">
+          <div class="ver-label" style="color:${vcol}">
+            <span class="ver-dot" style="background:${vcol}"></span>v${v}
+          </div>
+          <div class="ver-stats">
+            <div class="stat-item"><span class="stat-lbl">tok/s</span><span class="stat-val" style="color:${vcol}">${tps}<span class="stat-unit"> t/s</span></span></div>
+            <div class="stat-item"><span class="stat-lbl">TTFT</span><span class="stat-val">${ttft}<span class="stat-unit"> ms</span></span></div>
+            <div class="stat-item"><span class="stat-lbl">cold load</span><span class="stat-val">${d.cold_start.first_load.toFixed(2)}<span class="stat-unit"> s</span></span></div>
+            <div class="stat-item"><span class="stat-lbl">memory</span><span class="stat-val">${d.memory.mem_pct.toFixed(0)}<span class="stat-unit">%</span></span></div>
+          </div>
+        </div>`;
+    }).join('');
+
+    // Show pending versions
+    ['0.19.0', '0.20.0'].filter(v => !VERSIONS.includes(v)).forEach(v => {
+      const vcol = VERSION_COLORS[v].border;
+      versionsHtml += `
+        <div class="card-divider"></div>
+        <div class="version-row">
+          <div class="ver-label" style="color:${vcol}55">
+            <span class="ver-dot" style="background:${vcol}44"></span>v${v}
+          </div>
+          <span class="pending-ver">pending</span>
+        </div>`;
+    });
+
+    const card = document.createElement('div');
+    card.className = 'model-card';
+    card.style.borderTopColor = col;
+    card.innerHTML = `
+      <div class="card-name">${m}</div>
+      <div class="card-versions">${versionsHtml}</div>
+      ${thinking ? '<div class="thinking-badge">thinking model</div>' : ''}
+    `;
+    container.appendChild(card);
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Grouped bar chart builder (model on axis, version as dataset)
+// ─────────────────────────────────────────────────────────────────────────────
+
+function groupedBarChart(canvasId, getVal, yLabel, opts = {}) {
+  const labels = MODELS.map(m => SHORT[m]);
+  const datasets = VERSIONS.map(v => ({
+    label: `Ollama ${v}`,
+    data: MODELS.map(m => getVal(v, m)),
+    backgroundColor: VERSION_COLORS[v]?.bg ?? 'rgba(100,100,100,0.2)',
+    borderColor:     VERSION_COLORS[v]?.border ?? '#888',
+    borderWidth: 1.5,
+    borderRadius: 4,
+  }));
+
+  new Chart(document.getElementById(canvasId), {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {
+          display: VERSIONS.length > 1,
+          position: 'bottom',
+          labels: { boxWidth: 12, padding: 12, font: { size: 10 } },
+        },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const val = ctx.parsed.y;
+              if (val == null) return ` ${ctx.dataset.label}: N/A`;
+              return ` ${ctx.dataset.label}: ${val.toFixed(opts.decimals ?? 2)} ${yLabel}`;
+            },
+          },
+        },
+      },
+      scales: {
+        x: { grid: { color: '#21262d' }, ticks: { maxRotation: 30 } },
+        y: {
+          beginAtZero: opts.beginAtZero ?? true,
+          max: opts.max,
+          grid: { color: '#21262d' },
+          title: { display: true, text: yLabel, color: '#8b949e', font: { size: 10 } },
+        },
+      },
+    },
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Model filter for line charts
+// ─────────────────────────────────────────────────────────────────────────────
+
+function buildModelFilter(containerId, selectedModels, onChange) {
+  const container = document.getElementById(containerId);
+  MODELS.forEach(m => {
+    const label = document.createElement('label');
+    label.className = 'active';
+    label.title = m;
+    label.innerHTML = `
+      <input type="checkbox" value="${m}" checked>
+      <span class="mf-dot" style="background:${MODEL_COLORS[m]}"></span>
+      ${SHORT[m]}`;
+    label.querySelector('input').addEventListener('change', e => {
+      if (e.target.checked) selectedModels.add(m); else selectedModels.delete(m);
+      label.classList.toggle('active', e.target.checked);
+      onChange();
+    });
+    container.appendChild(label);
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Line chart with model filter
+// ─────────────────────────────────────────────────────────────────────────────
+
+function buildLineDatasets(selectedModels, getSizes, getVal) {
+  const datasets = [];
+  const sizes = getSizes();
+  MODELS.filter(m => selectedModels.has(m)).forEach(m => {
+    VERSIONS.forEach((v, vi) => {
+      datasets.push({
+        label: VERSIONS.length > 1 ? `${SHORT[m]} (${v})` : SHORT[m],
+        data: sizes.map(s => getVal(v, m, s)),
+        borderColor: MODEL_COLORS[m],
+        backgroundColor: MODEL_COLORS[m] + '33',
+        borderWidth: 1.8,
+        borderDash: vi > 0 ? [5, 3] : [],
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        tension: 0.2,
+        fill: false,
+      });
+    });
+  });
+  return datasets;
+}
+
+function lineChartOpts(xLabels, yLabel, logScale) {
+  return {
+    responsive: true,
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { boxWidth: 10, padding: 10, font: { size: 10 } },
+      },
+    },
+    scales: {
+      x: { grid: { color: '#21262d' } },
+      y: {
+        type: logScale ? 'logarithmic' : 'linear',
+        grid: { color: '#21262d' },
+        title: { display: true, text: yLabel, color: '#8b949e', font: { size: 10 } },
+      },
+    },
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Individual chart renderers
+// ─────────────────────────────────────────────────────────────────────────────
+
+function renderTpsChart() {
+  groupedBarChart('chart-tps',
+    (v, m) => DATA[v]?.[m]?.warm_latency?.tps_mean ?? null,
+    'tok/s', { decimals: 1 });
+}
+
+function renderTtftChart() {
+  groupedBarChart('chart-ttft',
+    (v, m) => DATA[v]?.[m]?.warm_latency?.ttft_mean != null
+      ? DATA[v][m].warm_latency.ttft_mean * 1000 : null,
+    'ms', { decimals: 0 });
+}
+
+function renderColdStartChart() {
+  groupedBarChart('chart-cold-start',
+    (v, m) => DATA[v]?.[m]?.cold_start?.first_load ?? null,
+    'seconds', { decimals: 2 });
+}
+
+function renderPromptScalingChart() {
+  const sizes = ['256', '2048', '8192'];
+  const xLabels = ['256 tok', '2 048 tok', '8 192 tok'];
+  const selected = new Set(MODELS);
+  let chart = null;
+
+  function rebuild() {
+    const datasets = buildLineDatasets(selected,
+      () => sizes,
+      (v, m, s) => DATA[v]?.[m]?.prompt_scaling?.[s]?.ttft ?? null);
+    if (chart) {
+      chart.data.datasets = datasets;
+      chart.update();
+    } else {
+      chart = new Chart(document.getElementById('chart-prompt-scaling'), {
+        type: 'line',
+        data: { labels: xLabels, datasets },
+        options: lineChartOpts(xLabels, 'TTFT (s, log)', true),
+      });
+    }
+  }
+
+  buildModelFilter('filter-prompt', selected, rebuild);
+  rebuild();
+}
+
+function renderOutputScalingChart() {
+  const sizes = ['32', '128', '512', '1024'];
+  const xLabels = ['32 tok', '128 tok', '512 tok', '1 024 tok'];
+  const selected = new Set(MODELS);
+  let chart = null;
+
+  function rebuild() {
+    const datasets = buildLineDatasets(selected,
+      () => sizes,
+      (v, m, s) => DATA[v]?.[m]?.output_scaling?.[s]?.tps ?? null);
+    if (chart) {
+      chart.data.datasets = datasets;
+      chart.update();
+    } else {
+      chart = new Chart(document.getElementById('chart-output-scaling'), {
+        type: 'line',
+        data: { labels: xLabels, datasets },
+        options: lineChartOpts(xLabels, 'tok/s', false),
+      });
+    }
+  }
+
+  buildModelFilter('filter-output', selected, rebuild);
+  rebuild();
+}
+
+function renderVarianceChart() {
+  const modelsWithData = MODELS.filter(m =>
+    VERSIONS.some(v => DATA[v]?.[m]?.variance != null));
+  const labels = modelsWithData.map(m => SHORT[m]);
+
+  const datasets = VERSIONS.map(v => ({
+    label: `Ollama ${v}`,
+    data: modelsWithData.map(m => DATA[v]?.[m]?.variance?.ttft_std != null
+      ? DATA[v][m].variance.ttft_std * 1000 : null),
+    backgroundColor: VERSION_COLORS[v]?.bg ?? 'rgba(100,100,100,0.2)',
+    borderColor:     VERSION_COLORS[v]?.border ?? '#888',
+    borderWidth: 1.5,
+    borderRadius: 4,
+  }));
+
+  new Chart(document.getElementById('chart-variance'), {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: VERSIONS.length > 1, position: 'bottom', labels: { boxWidth: 12, padding: 12, font: { size: 10 } } },
+        tooltip: { callbacks: { label: ctx => ctx.parsed.y != null ? ` σ = ${ctx.parsed.y.toFixed(2)} ms` : ' N/A' } },
+      },
+      scales: {
+        x: { grid: { color: '#21262d' }, ticks: { maxRotation: 30 } },
+        y: { beginAtZero: true, grid: { color: '#21262d' }, title: { display: true, text: 'std dev (ms)', color: '#8b949e', font: { size: 10 } } },
+      },
+    },
+  });
+}
+
+function renderMemoryChart() {
+  groupedBarChart('chart-memory',
+    (v, m) => DATA[v]?.[m]?.memory?.mem_pct ?? null,
+    '% used', { decimals: 1, max: 100 });
+}
+
+function renderLongContextChart() {
+  const labels = MODELS.map(m => SHORT[m]);
+
+  // For each position (beginning/end), one dataset per version
+  const posDatasets = ['beginning', 'end'].flatMap((pos, pi) =>
+    VERSIONS.map(v => ({
+      label: `v${v} — ${pos}`,
+      data: MODELS.map(m => DATA[v]?.[m]?.long_context?.[pos] ?? null),
+      backgroundColor: pi === 0
+        ? VERSION_COLORS[v]?.bg
+        : VERSION_COLORS[v]?.border + '44',
+      borderColor:  VERSION_COLORS[v]?.border ?? '#888',
+      borderWidth: 1.5,
+      borderRadius: 4,
+      borderDash: pi === 1 ? [4, 2] : [],
+    }))
+  );
+
+  new Chart(document.getElementById('chart-long-context'), {
+    type: 'bar',
+    data: { labels, datasets: posDatasets },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12, font: { size: 10 } } },
+        tooltip: { callbacks: { label: ctx => ctx.parsed.y != null ? ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(3)} s` : ' N/A' } },
+      },
+      scales: {
+        x: { grid: { color: '#21262d' }, ticks: { maxRotation: 30 } },
+        y: { beginAtZero: true, grid: { color: '#21262d' }, title: { display: true, text: 'TTFT (s)', color: '#8b949e', font: { size: 10 } } },
+      },
+    },
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Bootstrap
+// ─────────────────────────────────────────────────────────────────────────────
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderVersionBadges();
+  renderVersionLegend();
+  renderComparisonTable();
+  renderCards();
+  renderTpsChart();
+  renderTtftChart();
+  renderColdStartChart();
+  renderPromptScalingChart();
+  renderOutputScalingChart();
+  renderVarianceChart();
+  renderMemoryChart();
+  renderLongContextChart();
+});
+</script>
+</body>
+</html>

@@ -1,9 +1,7 @@
-from __future__ import annotations
-
 import csv
 from pathlib import Path
 
-from ollama_benchmark.models import BenchmarkRunResult, BenchmarkSummary
+from ollama_benchmark.schemas import BenchmarkRunResult, BenchmarkSummary
 
 
 def ensure_results_dirs(base_dir: str | Path) -> tuple[Path, Path]:
@@ -17,9 +15,7 @@ def ensure_results_dirs(base_dir: str | Path) -> tuple[Path, Path]:
 
 
 def export_json(summary: BenchmarkSummary, output_path: str | Path) -> None:
-    Path(output_path).write_text(
-        summary.model_dump_json(indent=2), encoding="utf-8"
-    )
+    Path(output_path).write_text(summary.model_dump_json(indent=2), encoding="utf-8")
 
 
 def export_csv(results: list[BenchmarkRunResult], output_path: str | Path) -> None:

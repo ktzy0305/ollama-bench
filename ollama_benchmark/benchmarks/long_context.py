@@ -2,11 +2,11 @@ from pathlib import Path
 
 from ollama_benchmark.client import OllamaClient
 from ollama_benchmark.config import BenchmarkConfig
-from ollama_benchmark.models import BenchmarkRunResult
+from ollama_benchmark.schemas import BenchmarkRunResult
 from ollama_benchmark.runner import BenchmarkRunner
 from ollama_benchmark.utils.prompts import load_prompts_dir
 
-_PROMPTS_DIR = Path(__file__).parent.parent.parent.parent / "benchmarks" / "prompts"
+_PROMPTS_DIR = Path(__file__).parent.parent.parent / "benchmarks" / "prompts"
 
 
 def _answer_found(response: str, expected: str) -> bool:
