@@ -1,3 +1,4 @@
+import uuid
 from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any, Literal
@@ -31,6 +32,7 @@ class BenchmarkRunner:
             "temperature": self.config.temperature,
             "seed": self.config.seed,
             "top_p": self.config.top_p,
+            "num_ctx": self.config.num_ctx,
         }
         if self.config.disable_thinking:
             options["think"] = False
@@ -43,20 +45,48 @@ class BenchmarkRunner:
         )
 
     def _build_chat_request(
-        self, prompt: str, extra_options: dict[str, Any]
+        self,
+        prompt: str,
+        extra_options: dict[str, Any],
+        cache_bust: bool = False,
     ) -> ChatRequest:
-        """Wrap a user prompt as a single-turn chat request for /api/chat."""
+        """Wrap a user prompt as a single-turn chat request for /api/chat.
+
+        Args:
+            prompt (str): The user message content.
+            extra_options (dict[str, Any]): Additional Ollama options to merge.
+            cache_bust (bool): When True, prepend a unique nonce system message
+                so that Ollama's KV-prefix cache is invalidated for this run.
+                This prevents repeated identical prompts from reusing cached
+                prefill state, which would make later runs artificially fast and
+                can cause reasoning-token bleed on models like phi4-mini-reasoning.
+
+        Returns:
+            ChatRequest: The constructed chat request.
+        """
         options: dict[str, Any] = {
             "temperature": self.config.temperature,
             "seed": self.config.seed,
             "top_p": self.config.top_p,
+            "num_ctx": self.config.num_ctx,
         }
         if self.config.disable_thinking:
             options["think"] = False
         options.update(extra_options)
+
+        messages: list[ChatMessage] = []
+        if cache_bust:
+            # A unique system message changes the token sequence so Ollama must
+            # recompute the full KV prefill even when the user prompt is identical.
+            nonce = uuid.uuid4().hex
+            messages.append(
+                ChatMessage(role="system", content=f"[benchmark-run-id: {nonce}]")
+            )
+        messages.append(ChatMessage(role="user", content=prompt))
+
         return ChatRequest(
             model=self.config.model,
-            messages=[ChatMessage(role="user", content=prompt)],
+            messages=messages,
             stream=True,
             options=options,
         )
@@ -71,7 +101,26 @@ class BenchmarkRunner:
         metadata: dict[str, Any] | None = None,
         pre_run_hook: Callable[[], None] | None = None,
         mode: Literal["generate", "chat"] = "generate",
+        cache_bust: bool = False,
     ) -> BenchmarkRunResult:
+        """Run a single benchmark request and return its result.
+
+        Args:
+            prompt (str): The user prompt text.
+            benchmark_name (str): Identifier for the benchmark type.
+            category (str): Result category label.
+            prompt_label (str): Human-readable prompt label for reporting.
+            extra_options (dict[str, Any] | None): Extra Ollama model options.
+            metadata (dict[str, Any] | None): Additional metadata to attach.
+            pre_run_hook (Callable[[], None] | None): Optional callable invoked
+                before the request (e.g. to unload the model for cold-start).
+            mode (Literal["generate", "chat"]): Which Ollama endpoint to use.
+            cache_bust (bool): When True, prepend a unique nonce system message
+                to invalidate Ollama's KV-prefix cache for this run.
+
+        Returns:
+            BenchmarkRunResult: The timing, system stats, and metadata for this run.
+        """
         if pre_run_hook is not None:
             pre_run_hook()
 
@@ -83,7 +132,7 @@ class BenchmarkRunner:
         try:
             if mode == "chat":
                 timing = self.client.chat_streaming(
-                    self._build_chat_request(prompt, extra)
+                    self._build_chat_request(prompt, extra, cache_bust=cache_bust)
                 )
             else:
                 timing = self.client.generate_streaming(
@@ -104,7 +153,10 @@ class BenchmarkRunner:
             update={"rss_mb_after": stats_after.rss_mb_before}
         )
 
-        run_metadata = {"thinking_enabled": not self.config.disable_thinking}
+        run_metadata = {
+            "thinking_enabled": not self.config.disable_thinking,
+            "cache_bust": cache_bust,
+        }
         run_metadata.update(metadata or {})
 
         return BenchmarkRunResult(
@@ -131,14 +183,38 @@ class BenchmarkRunner:
         extra_options: dict[str, Any] | None = None,
         pre_run_hook: Callable[[], None] | None = None,
         mode: Literal["generate", "chat"] = "generate",
+        cache_bust: bool = False,
     ) -> list[BenchmarkRunResult]:
+        """Run a prompt n times and return only the measured results.
+
+        Args:
+            prompt (str): The user prompt text.
+            n (int): Number of measured runs to collect.
+            benchmark_name (str): Identifier for the benchmark type.
+            category (str): Result category label.
+            prompt_label (str): Human-readable prompt label for reporting.
+            warmup (int): Number of discarded warmup runs before measurement.
+            extra_options (dict[str, Any] | None): Extra Ollama model options.
+            pre_run_hook (Callable[[], None] | None): Called before each measured run.
+            mode (Literal["generate", "chat"]): Which Ollama endpoint to use.
+            cache_bust (bool): When True, inject a unique nonce system message per
+                run (warmup and measured) to invalidate Ollama's KV-prefix cache.
+                This is critical for reasoning models like phi4-mini-reasoning where
+                cached prefill state bleeds reasoning tokens into subsequent runs.
+
+        Returns:
+            list[BenchmarkRunResult]: One result per measured run.
+        """
         extra = extra_options or {}
 
-        # Warmup runs (discarded)
+        # Warmup runs (discarded) — also cache-busted so they don't seed the
+        # cache for the first measured run.
         for _ in range(warmup):
             try:
                 if mode == "chat":
-                    self.client.chat_streaming(self._build_chat_request(prompt, extra))
+                    self.client.chat_streaming(
+                        self._build_chat_request(prompt, extra, cache_bust=cache_bust)
+                    )
                 else:
                     self.client.generate_streaming(
                         self._build_generate_request(prompt, extra)
@@ -156,6 +232,7 @@ class BenchmarkRunner:
                 extra_options=extra_options,
                 pre_run_hook=pre_run_hook,
                 mode=mode,
+                cache_bust=cache_bust,
             )
             for _ in range(n)
         ]

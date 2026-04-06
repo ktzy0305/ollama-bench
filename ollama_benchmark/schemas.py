@@ -69,6 +69,15 @@ class TimingResult(BaseModel):
     prompt_tokens: int
     load_duration_seconds: float | None = None
     raw_response_text: str = ""
+    # Reasoning-model fields — populated when the model emits thinking tokens.
+    # thinking_ttft_seconds: wall time to the first thinking token (model starts
+    #   reasoning); ttft_seconds measures the first *visible* content token.
+    # thinking_tokens: token count for the reasoning chain only (derived from
+    #   the character length of thinking_text as a best-effort estimate when
+    #   Ollama does not expose a separate thinking eval_count).
+    thinking_ttft_seconds: float | None = None
+    thinking_tokens: int = 0
+    thinking_text: str = ""
 
 
 class SystemStats(BaseModel):

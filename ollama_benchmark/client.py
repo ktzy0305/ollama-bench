@@ -183,14 +183,18 @@ class OllamaClient:
         url = f"{self._base_url}/api/chat"
 
         accumulated_text = ""
+        accumulated_thinking = ""
         ttft_seconds: float | None = None
+        thinking_ttft_seconds: float | None = None
         tokens_generated = 0
         tokens_per_second = 0.0
         prompt_tokens = 0
         load_duration_seconds: float | None = None
 
         t0 = time.perf_counter()
-        t_end = t0  # updated on every chunk; guards against streams without a done chunk
+        t_end = (
+            t0  # updated on every chunk; guards against streams without a done chunk
+        )
 
         with httpx.Client(timeout=self._timeout) as client:
             with client.stream("POST", url, json=payload) as resp:
@@ -206,10 +210,18 @@ class OllamaClient:
                     chunk = ChatStreamChunk.model_validate(data)
                     t_end = time.perf_counter()
 
+                    thinking = chunk.message.thinking or ""
                     content = chunk.message.content
+
+                    # Track time to first thinking token (reasoning chain starts).
+                    if thinking_ttft_seconds is None and thinking:
+                        thinking_ttft_seconds = t_end - t0
+
+                    # Track time to first visible content token (user sees output).
                     if ttft_seconds is None and content:
                         ttft_seconds = t_end - t0
 
+                    accumulated_thinking += thinking
                     accumulated_text += content
 
                     if chunk.done:
@@ -229,6 +241,10 @@ class OllamaClient:
         if ttft_seconds is None:
             ttft_seconds = total_seconds
 
+        # Estimate thinking token count from character length when Ollama does
+        # not expose a separate thinking eval_count (rough ~4 chars/token).
+        thinking_tokens = len(accumulated_thinking) // 4 if accumulated_thinking else 0
+
         return TimingResult(
             ttft_seconds=ttft_seconds,
             total_seconds=total_seconds,
@@ -237,4 +253,7 @@ class OllamaClient:
             prompt_tokens=prompt_tokens,
             load_duration_seconds=load_duration_seconds,
             raw_response_text=accumulated_text,
+            thinking_ttft_seconds=thinking_ttft_seconds,
+            thinking_tokens=thinking_tokens,
+            thinking_text=accumulated_thinking,
         )

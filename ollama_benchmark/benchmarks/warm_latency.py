@@ -29,6 +29,8 @@ def run(config: BenchmarkConfig, client: OllamaClient) -> list[BenchmarkRunResul
         category="warm_latency",
         prompt_label=spec.label,
         warmup=config.warmup_runs,
+        mode="chat",
+        cache_bust=config.cache_bust_between_runs,
     )
 
     for i, r in enumerate(results):

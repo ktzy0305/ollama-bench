@@ -52,8 +52,9 @@ uv run ollama-bench
 # Run specific categories
 uv run ollama-bench --categories cold_start warm_latency variance
 
-# Override model or repetition count
+# Override model, repetition count, or context window
 uv run ollama-bench --model llama3.2:3b --repetitions 5
+uv run ollama-bench --num-ctx 16384
 
 # Unit tests (no Ollama required)
 uv run pytest tests/unit/ -v
@@ -89,6 +90,46 @@ results/
   raw/               Per-run JSON output
   summaries/         Aggregated CSV + console tables
 ```
+
+---
+
+## Known Limitations and Hardware Notes
+
+### Context Window and Reasoning Models
+
+Ollama sets `num_ctx` (the KV cache context window) automatically based on available unified memory:
+
+| Unified memory | Ollama default `num_ctx` |
+|---|---|
+| < 24 GB (e.g. M3 Pro 18 GB) | 4096 tokens |
+| ≥ 24 GB (e.g. M4 Pro / M5 Pro 24 GB+) | 32768 tokens |
+
+**Why this matters for reasoning models:** models such as `phi4-mini-reasoning`, `qwen3` (thinking mode), and `deepseek-r1` generate a hidden chain-of-thought *before* emitting visible output. These thinking tokens consume context budget but are not reflected in the `prompt_tokens` or `tokens_generated` counts reported by the Ollama API. The actual context consumed per request is:
+
+```
+prompt_tokens + thinking_tokens (hidden) + visible_output_tokens
+```
+
+On a machine with < 24 GB unified memory, the 4096 default is insufficient for many benchmark tasks once the reasoning chain is accounted for. Symptoms of context overflow include:
+
+- Output truncated well below the requested token count (e.g. `output_scaling_1024t` stopping at ~413 tokens)
+- Incoherent word-soup output with stray control characters — the model wraps the context buffer and begins reading its own earlier reasoning tokens as user input
+- JSON schema benchmarks entering runaway generation loops (18k+ tokens)
+
+The benchmark suite explicitly sets `num_ctx = 8192` in `BenchmarkConfig` to provide a safe floor for 18 GB Apple Silicon hardware. If you are running on a machine with ≥ 24 GB unified memory, you can increase this in your YAML config overlay to match the hardware's natural default:
+
+```yaml
+# config_24gb.yaml
+num_ctx: 32768
+```
+
+> **Implication for agentic workloads:** agentic applications typically require at least 64k tokens of context to hold tool call histories, multi-turn conversation state, retrieved documents, and long system prompts. An 18 GB machine capped at a practical `num_ctx` of 8192–16384 tokens is not a suitable host for production agentic workflows. This benchmark suite is scoped to single-turn inference quality and throughput — the results should not be extrapolated to multi-step agent performance.
+
+### KV Cache Reuse and Repeated-Run Fairness
+
+Ollama caches the KV prefill state keyed on the token sequence. For repeated identical prompts, subsequent runs skip the prefill phase entirely, making later runs in a series appear artificially faster. On reasoning models this additionally causes the previous run's thinking-token state to influence the next run's generation.
+
+The suite mitigates this by injecting a unique nonce system message before each measured run (`cache_bust_between_runs: true` by default), forcing a full fresh prefill while keeping model weights loaded in memory.
 
 ---
 

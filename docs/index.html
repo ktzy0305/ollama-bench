@@ -436,6 +436,13 @@
       <strong>Thinking models:</strong> qwen3:4b and qwen3.5:4b use chain-of-thought reasoning before
       emitting visible output. Their high TTFT is intentional, not a performance defect.
     </div>
+    <div class="callout warn" style="margin-top:0.75rem">
+      <strong>phi4-mini-reasoning context dependency:</strong> This model requires a sufficiently large
+      context window to function correctly. At Ollama's default num_ctx (~4096 on &lt;24 GB systems), the
+      reasoning chain overflows the context, producing garbled output and 0 % task pass rates.
+      All 0.18.3 and 0.20.0 phi4 results were collected at the default context and are unreliable for
+      quality benchmarks. The 0.20.2 entry uses <code>num_ctx=16384</code> and reflects actual model capability.
+    </div>
   </section>
 
   <!-- ── Throughput & TTFT ──────────────────────────── -->
@@ -469,6 +476,15 @@
       <strong>llama3.2:3b anomaly:</strong> First cold-start load was 10.13 s — well above subsequent runs (~0.62 s).
       This reflects the model being fully evicted from the OS page cache. Later cold-start runs are consistent.
     </div>
+    <div class="callout" style="margin-top:0.75rem">
+      <strong>0.20.2 finding (qwen3:4b):</strong> Cold load dropped from 1.67 s → 1.12 s (−33 %) versus 0.18.3,
+      suggesting faster model initialisation in the newer runtime. Decode throughput was unchanged (~45.7 tok/s).
+    </div>
+    <div class="callout" style="margin-top:0.75rem">
+      <strong>0.20.2 finding (phi4-mini-reasoning, ctx=16384):</strong> With the default context window (~4096),
+      phi4-mini-reasoning failed completely on cold-start in all prior runs. At num_ctx=16384 the model loads
+      correctly — first cold load is 2.45 s, consistent with other 4 B-class models.
+    </div>
   </section>
 
   <!-- ── Prompt Scaling ─────────────────────────────── -->
@@ -477,7 +493,7 @@
     <div class="section-sub">Mean TTFT across 3 reps per size · output fixed at 64 tokens · Y-axis log scale</div>
     <div class="chart-card">
       <div class="chart-title">TTFT vs Input Context Size</div>
-      <div class="chart-desc">Solid lines = 0.18.3. Each additional version adds dashed lines. Use the filter to reduce clutter.</div>
+      <div class="chart-desc">Solid lines = 0.18.3. Each additional version adds dashed lines. Use the filter to reduce clutter. 0.20.2 only has qwen3:4b data so far.</div>
       <div class="model-filter" id="filter-prompt"></div>
       <canvas id="chart-prompt-scaling"></canvas>
     </div>
@@ -501,7 +517,7 @@
     <div class="chart-grid two-col">
       <div class="chart-card">
         <div class="chart-title">Run-to-Run TTFT Std Dev</div>
-        <div class="chart-desc">Standard deviation of TTFT across 10 identical runs. Lower = more predictable. phi4-mini-reasoning omitted (measurement error).</div>
+        <div class="chart-desc">Standard deviation of TTFT across 10 identical runs. Lower = more predictable. phi4-mini-reasoning 0.18.3/0.20.0 omitted (all runs failed at default ctx). At ctx=16384 on 0.20.2, phi4 recovers to σ = 21 ms. 0.20.2 qwen3:4b σ = 155 ms vs 4 ms on 0.18.3 — notable variance regression.</div>
         <canvas id="chart-variance"></canvas>
       </div>
       <div class="chart-card" id="memory">
@@ -521,6 +537,12 @@
       <div class="chart-desc">Compares TTFT when the target fact is at the start vs end of the context. A gap may indicate position-sensitive attention cost.</div>
       <canvas id="chart-long-context"></canvas>
     </div>
+    <div class="callout" style="margin-top:1rem">
+      <strong>phi4-mini-reasoning total response latency (ctx=16384):</strong>
+      The chart shows TTFT only (~0.52 s, unchanged). However, total response latency improved substantially
+      with the larger context window — fact-at-beginning: 23.3 s → 14.0 s (−40 %), fact-at-end: 35.1 s → 17.0 s (−52 %).
+      The model generates a shorter, more focused reasoning chain when it is not context-constrained.
+    </div>
   </section>
 
 </main>
@@ -529,8 +551,9 @@
   <div>
     <h4>Hardware &amp; Software</h4>
     <p>Device: Apple M3 Pro · 18 GB Unified Memory</p>
-    <p>Ollama versions: 0.18.3 (more pending)</p>
-    <p>Benchmark run: April 2026</p>
+    <p>Ollama versions: 0.18.3 · 0.20.0 (partial) · 0.20.2 (qwen3:4b, phi4-mini-reasoning†)</p>
+    <p>† phi4-mini-reasoning on 0.20.2 used num_ctx=16384; earlier runs used Ollama default (~4096)</p>
+    <p>Benchmark runs: April 2026</p>
   </div>
   <div>
     <h4>Methodology</h4>
@@ -559,13 +582,14 @@
 // To add a new version: add its key to VERSIONS and populate DATA[version].
 // ─────────────────────────────────────────────────────────────────────────────
 
-const VERSIONS = ['0.18.3', '0.20.0'];
+const VERSIONS = ['0.18.3', '0.20.0', '0.20.2'];
 // Add '0.19.0' here and populate DATA['0.19.0'] when results are available.
 
 const VERSION_COLORS = {
   '0.18.3': { border: '#3b82f6', bg: 'rgba(59,130,246,0.22)' },
   '0.19.0': { border: '#f59e0b', bg: 'rgba(245,158,11,0.22)' },
   '0.20.0': { border: '#10b981', bg: 'rgba(16,185,129,0.22)' },
+  '0.20.2': { border: '#06b6d4', bg: 'rgba(6,182,212,0.22)' },
 };
 
 // Per-model colors used for line charts (model identity matters more than version there).
@@ -701,6 +725,37 @@ const DATA = {
       long_context:   { beginning: 0.524, end: 0.519 },
     },
   },
+
+  // ── 0.20.2 — runs on Apr 5 2026 ──────────────────────────────────────────
+  // qwen3:4b used Ollama default num_ctx (~4096).
+  // phi4-mini-reasoning used num_ctx=16384 — the larger window is required for
+  //   this model to function correctly (see findings callout).
+  '0.20.2': {
+    'qwen3:4b': {
+      cold_start:     { first_load: 1.120, warm_ttft_mean: 4.900 },
+      warm_latency:   { tps_mean: 45.74, tps_std: 0.31, ttft_mean: 4.900, ttft_std: 0.220 },
+      prompt_scaling: { '256': { ttft: 1.524 }, '2048': { ttft: 1.654 }, '8192': { ttft: 11.174 } },
+      output_scaling: { '32': { tps: 47.45 }, '128': { tps: 46.24 }, '512': { tps: 45.57 }, '1024': { tps: 45.00 } },
+      variance:       { ttft_mean: 5.011, ttft_std: 0.155 },
+      memory:         { mem_pct: 72.9 },
+      long_context:   { beginning: 8.220, end: 11.484 },
+    },
+    // phi4-mini-reasoning — num_ctx=16384 (default ~4096 caused context overflow,
+    // garbled output, and 0 % coding / JSON pass rate on all earlier runs).
+    // With sufficient context: coding 100 %, JSON simple 80 %, prompt-8k TTFT
+    // drops 97 % (7.94 s → 0.21 s), long-context total latency halves.
+    // NOTE: long_context values here are TTFT (same as other models in the chart);
+    //       total latency improved from ~23 / 35 s → ~14 / 17 s.
+    'phi4-mini-reasoning:latest': {
+      cold_start:     { first_load: 2.448, warm_ttft_mean: 0.220 },
+      warm_latency:   { tps_mean: 40.22, tps_std: 0.07, ttft_mean: 0.220, ttft_std: 0.024 },
+      prompt_scaling: { '256': { ttft: 0.161 }, '2048': { ttft: 0.182 }, '8192': { ttft: 0.213 } },
+      output_scaling: { '32': { tps: 41.51 }, '128': { tps: 40.50 }, '512': { tps: 39.98 }, '1024': { tps: 39.52 } },
+      variance:       { ttft_mean: 0.221, ttft_std: 0.021 },
+      memory:         { mem_pct: 79.0 },
+      long_context:   { beginning: 0.516, end: 0.517 },
+    },
+  },
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -746,7 +801,7 @@ function renderVersionBadges() {
 
 function renderVersionLegend() {
   const el = document.getElementById('version-legend');
-  const allVersions = ['0.18.3', '0.19.0', '0.20.0'];
+  const allVersions = ['0.18.3', '0.19.0', '0.20.0', '0.20.2'];
   el.innerHTML = allVersions.map(v => {
     const col = VERSION_COLORS[v]?.border ?? '#8b949e';
     const has = VERSIONS.includes(v);
@@ -803,7 +858,7 @@ function renderComparisonTable() {
     },
   ];
 
-  const allVersions = ['0.18.3', '0.19.0', '0.20.0'];
+  const allVersions = ['0.18.3', '0.19.0', '0.20.0', '0.20.2'];
   const baseVersion = VERSIONS[0];
 
   // Build header row
@@ -867,17 +922,18 @@ function renderComparisonTable() {
         The table above and all charts will update automatically.
       </div>`;
   } else {
-    const pendingModels = MODELS.filter(m =>
-      VERSIONS.some(v => v !== '0.18.3' && DATA[v]?.[m] == null)
-    );
-    if (pendingModels.length) {
-      callout.innerHTML = `
-        <div class="callout info">
-          <strong>0.20.0 coverage is partial.</strong>
-          Results so far: llama3.2:3b and phi4-mini-reasoning:latest.
-          Remaining models (${pendingModels.map(m => `<code>${m}</code>`).join(', ')})
-          will be added as runs complete.
-        </div>`;
+    // Build per-version coverage summaries
+    const coverageNotes = [];
+    const v020Models = MODELS.filter(m => DATA['0.20.0']?.[m] != null).map(m => `<code>${m}</code>`);
+    const v022Models = MODELS.filter(m => DATA['0.20.2']?.[m] != null).map(m => `<code>${m}</code>`);
+    if (v020Models.length) {
+      coverageNotes.push(`<strong>0.20.0</strong> coverage: ${v020Models.join(', ')}.`);
+    }
+    if (v022Models.length) {
+      coverageNotes.push(`<strong>0.20.2</strong> coverage: ${v022Models.join(', ')}. qwen3:4b — 33 % faster cold load, throughput unchanged, warm TTFT +19 %, variance noisier. phi4-mini-reasoning run at <code>num_ctx=16384</code> — coding 100 %, JSON 80 %, prompt-8k TTFT −97 %, long-context latency halved vs default-ctx runs.`);
+    }
+    if (coverageNotes.length) {
+      callout.innerHTML = `<div class="callout info">${coverageNotes.join('<br>')}<br>Remaining models will be added as runs complete.</div>`;
     }
   }
 }

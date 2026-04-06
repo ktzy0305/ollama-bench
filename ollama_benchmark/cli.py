@@ -84,6 +84,16 @@ def main() -> None:
         action="store_true",
         help="Pass think=false to models that support thinking mode (e.g. Qwen3)",
     )
+    parser.add_argument(
+        "--num-ctx",
+        type=int,
+        default=None,
+        help=(
+            "Override KV cache context window size (num_ctx). "
+            "Defaults to 8192. Ollama's own default is 4096 on < 24 GB systems "
+            "and 32768 on >= 24 GB systems."
+        ),
+    )
     args = parser.parse_args()
 
     config = load_config(args.config)
@@ -93,6 +103,8 @@ def main() -> None:
         config.variance_repetitions = args.repetitions
     if args.disable_thinking:
         config.disable_thinking = True
+    if args.num_ctx:
+        config.num_ctx = args.num_ctx
     config.results_dir = args.output_dir
 
     client = OllamaClient(config)
@@ -106,6 +118,7 @@ def main() -> None:
     print(f"Ollama version : {ollama_version or 'unknown'}")
     print(f"Model          : {config.model}")
     print(f"Repetitions    : {config.variance_repetitions}")
+    print(f"num_ctx        : {config.num_ctx}")
     print(f"Thinking       : {'disabled' if config.disable_thinking else 'enabled (model default)'}")
 
     if not client.is_model_available(config.model):
@@ -117,7 +130,7 @@ def main() -> None:
         if answer == "y":
             print(f"Pulling {config.model} ...")
             client.pull_model(config.model)
-            print(f"Pull complete.")
+            print("Pull complete.")
         else:
             print("Aborting.")
             sys.exit(1)

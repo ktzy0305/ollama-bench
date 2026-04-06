@@ -30,6 +30,8 @@ def run(config: BenchmarkConfig, client: OllamaClient) -> list[BenchmarkRunResul
         category="variance",
         prompt_label=spec.label,
         warmup=2,
+        mode="chat",
+        cache_bust=config.cache_bust_between_runs,
     )
 
     for i, r in enumerate(results):
