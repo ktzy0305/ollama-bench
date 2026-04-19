@@ -2,19 +2,29 @@ import pytest
 
 from ollama_benchmark.metrics import (
     compute_aggregate,
+    compute_decode_tps_stats,
     compute_latency_stats,
+    compute_prefill_tps_stats,
     compute_tps_stats,
     compute_ttft_stats,
 )
 from ollama_benchmark.schemas import TimingResult
 
 
-def _make_timing(ttft: float, tps: float, latency: float) -> TimingResult:
+def _make_timing(
+    ttft: float,
+    tps: float,
+    latency: float,
+    *,
+    prefill_tps: float = 0.0,
+) -> TimingResult:
     return TimingResult(
         ttft_seconds=ttft,
         total_seconds=latency,
         tokens_generated=int(tps * latency),
         tokens_per_second=tps,
+        decode_tokens_per_second=tps,
+        prefill_tokens_per_second=prefill_tps,
         prompt_tokens=10,
     )
 
@@ -73,6 +83,19 @@ class TestConvenienceWrappers:
         results = [_make_timing(1.0, 10.0, 2.0), _make_timing(1.0, 30.0, 2.0)]
         stats = compute_tps_stats(results)
         assert stats.mean == pytest.approx(20.0)
+
+    def test_decode_tps_stats(self):
+        results = [_make_timing(1.0, 12.0, 2.0), _make_timing(1.0, 18.0, 2.0)]
+        stats = compute_decode_tps_stats(results)
+        assert stats.mean == pytest.approx(15.0)
+
+    def test_prefill_tps_stats(self):
+        results = [
+            _make_timing(1.0, 10.0, 2.0, prefill_tps=100.0),
+            _make_timing(1.0, 10.0, 2.0, prefill_tps=200.0),
+        ]
+        stats = compute_prefill_tps_stats(results)
+        assert stats.mean == pytest.approx(150.0)
 
     def test_latency_stats(self):
         results = [_make_timing(1.0, 10.0, 2.0), _make_timing(1.0, 10.0, 4.0)]

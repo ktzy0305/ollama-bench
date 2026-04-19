@@ -34,5 +34,13 @@ def compute_tps_stats(results: list[TimingResult]) -> AggregateStats:
     return compute_aggregate(results, "tokens_per_second")
 
 
+def compute_decode_tps_stats(results: list[TimingResult]) -> AggregateStats:
+    return compute_aggregate(results, "decode_tokens_per_second")
+
+
+def compute_prefill_tps_stats(results: list[TimingResult]) -> AggregateStats:
+    return compute_aggregate(results, "prefill_tokens_per_second")
+
+
 def compute_latency_stats(results: list[TimingResult]) -> AggregateStats:
     return compute_aggregate(results, "total_seconds")

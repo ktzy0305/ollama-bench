@@ -1,7 +1,9 @@
 from collections import defaultdict
 
 from ollama_benchmark.metrics import (
+    compute_decode_tps_stats,
     compute_latency_stats,
+    compute_prefill_tps_stats,
     compute_ttft_stats,
     compute_tps_stats,
 )
@@ -13,7 +15,7 @@ def aggregate_run_results(
 ) -> dict[str, AggregateStats]:
     """
     Group results by benchmark_name and compute aggregate stats for
-    ttft, tps, and total latency.
+    ttft, prefill tps, decode tps, legacy tps, and total latency.
 
     Returns a dict keyed by "{benchmark_name}.{metric}".
     """
@@ -26,6 +28,8 @@ def aggregate_run_results(
     for name, runs in grouped.items():
         timings = [r.timing for r in runs]
         aggregates[f"{name}.ttft"] = compute_ttft_stats(timings)
+        aggregates[f"{name}.prefill_tps"] = compute_prefill_tps_stats(timings)
+        aggregates[f"{name}.decode_tps"] = compute_decode_tps_stats(timings)
         aggregates[f"{name}.tps"] = compute_tps_stats(timings)
         aggregates[f"{name}.latency"] = compute_latency_stats(timings)
 
@@ -41,7 +45,13 @@ def format_summary_table(aggregates: dict[str, AggregateStats]) -> str:
     separator = "-" * len(header)
     lines = [header, separator]
 
-    for key in sorted(aggregates):
+    visible_keys = [
+        key
+        for key in sorted(aggregates)
+        if not (key.endswith(".tps") and f"{key[:-4]}.decode_tps" in aggregates)
+    ]
+
+    for key in visible_keys:
         s = aggregates[key]
         lines.append(
             f"{key:<45} {s.mean:>8.3f} {s.median:>8.3f} {s.p95:>8.3f} "
