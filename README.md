@@ -16,8 +16,8 @@
 | Category | What is measured |
 |---|---|
 | **Cold-start latency** | Model load time, TTFT, and memory at first request |
-| **Warm TTFT & tokens/s** | Responsiveness and decode throughput after warm-up |
-| **Prompt-length scaling** | Prefill cost across 256 → 8192 tokens |
+| **Warm TTFT & decode tokens/s** | Responsiveness and sustained decode throughput after warm-up |
+| **Prompt-length scaling** | Prefill cost and prefill tokens/s across 256 → 8192 tokens |
 | **Output-length scaling** | Sustained decode speed across 32 → 1024 token outputs |
 | **Repeated-run variance** | P95 / stddev / failure rate over 10–30 identical runs |
 | **JSON & schema adherence** | Parse success rate and Pydantic schema validation |
@@ -63,7 +63,7 @@ uv run pytest tests/unit/ -v
 uv run pytest tests/integration/ -v
 ```
 
-Results are written to `results/raw/` (JSON) and `results/summaries/` (CSV + console table).
+Results are written to `results/raw/` (JSON) and `results/summaries/` (CSV + console table), including both prefill and decode tokens-per-second metrics.
 
 ---
 
