@@ -45,6 +45,8 @@ class TestOllamaClientIntegration:
         assert timing.total_seconds >= timing.ttft_seconds
         assert timing.tokens_generated > 0
         assert timing.tokens_per_second > 0
+        assert timing.decode_tokens_per_second > 0
+        assert timing.prefill_tokens_per_second > 0
         assert len(timing.raw_response_text) > 0
 
     def test_unload_model_does_not_raise(self, client, config):

@@ -13,6 +13,8 @@ def _make_timing() -> TimingResult:
         total_seconds=2.0,
         tokens_generated=50,
         tokens_per_second=25.0,
+        decode_tokens_per_second=25.0,
+        prefill_tokens_per_second=100.0,
         prompt_tokens=20,
     )
 

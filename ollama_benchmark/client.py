@@ -18,6 +18,12 @@ class OllamaClient:
         self._base_url = config.base_url.rstrip("/")
         self._timeout = config.request_timeout
 
+    @staticmethod
+    def _tokens_per_second(count: int | None, duration_ns: int | None) -> float:
+        if count is None or duration_ns is None or duration_ns <= 0:
+            return 0.0
+        return count / (duration_ns / 1e9)
+
     def health_check(self) -> bool:
         """Return True if Ollama is reachable."""
         try:
@@ -109,6 +115,8 @@ class OllamaClient:
         ttft_seconds: float | None = None
         tokens_generated = 0
         tokens_per_second = 0.0
+        decode_tokens_per_second = 0.0
+        prefill_tokens_per_second = 0.0
         prompt_tokens = 0
         load_duration_seconds: float | None = None
 
@@ -142,10 +150,13 @@ class OllamaClient:
                     if chunk.done:
                         if chunk.eval_count is not None:
                             tokens_generated = chunk.eval_count
-                        if chunk.eval_duration and chunk.eval_duration > 0:
-                            tokens_per_second = chunk.eval_count / (
-                                chunk.eval_duration / 1e9
-                            )
+                        decode_tokens_per_second = self._tokens_per_second(
+                            chunk.eval_count, chunk.eval_duration
+                        )
+                        tokens_per_second = decode_tokens_per_second
+                        prefill_tokens_per_second = self._tokens_per_second(
+                            chunk.prompt_eval_count, chunk.prompt_eval_duration
+                        )
                         if chunk.prompt_eval_count is not None:
                             prompt_tokens = chunk.prompt_eval_count
                         if chunk.load_duration is not None:
@@ -161,6 +172,8 @@ class OllamaClient:
             total_seconds=total_seconds,
             tokens_generated=tokens_generated,
             tokens_per_second=tokens_per_second,
+            decode_tokens_per_second=decode_tokens_per_second,
+            prefill_tokens_per_second=prefill_tokens_per_second,
             prompt_tokens=prompt_tokens,
             load_duration_seconds=load_duration_seconds,
             raw_response_text=accumulated_text,
@@ -188,6 +201,8 @@ class OllamaClient:
         thinking_ttft_seconds: float | None = None
         tokens_generated = 0
         tokens_per_second = 0.0
+        decode_tokens_per_second = 0.0
+        prefill_tokens_per_second = 0.0
         prompt_tokens = 0
         load_duration_seconds: float | None = None
 
@@ -227,10 +242,13 @@ class OllamaClient:
                     if chunk.done:
                         if chunk.eval_count is not None:
                             tokens_generated = chunk.eval_count
-                        if chunk.eval_duration and chunk.eval_duration > 0:
-                            tokens_per_second = chunk.eval_count / (
-                                chunk.eval_duration / 1e9
-                            )
+                        decode_tokens_per_second = self._tokens_per_second(
+                            chunk.eval_count, chunk.eval_duration
+                        )
+                        tokens_per_second = decode_tokens_per_second
+                        prefill_tokens_per_second = self._tokens_per_second(
+                            chunk.prompt_eval_count, chunk.prompt_eval_duration
+                        )
                         if chunk.prompt_eval_count is not None:
                             prompt_tokens = chunk.prompt_eval_count
                         if chunk.load_duration is not None:
@@ -250,6 +268,8 @@ class OllamaClient:
             total_seconds=total_seconds,
             tokens_generated=tokens_generated,
             tokens_per_second=tokens_per_second,
+            decode_tokens_per_second=decode_tokens_per_second,
+            prefill_tokens_per_second=prefill_tokens_per_second,
             prompt_tokens=prompt_tokens,
             load_duration_seconds=load_duration_seconds,
             raw_response_text=accumulated_text,

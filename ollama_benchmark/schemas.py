@@ -66,6 +66,8 @@ class TimingResult(BaseModel):
     total_seconds: float
     tokens_generated: int
     tokens_per_second: float
+    decode_tokens_per_second: float = 0.0
+    prefill_tokens_per_second: float = 0.0
     prompt_tokens: int
     load_duration_seconds: float | None = None
     raw_response_text: str = ""
